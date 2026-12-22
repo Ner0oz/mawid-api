@@ -1,5 +1,7 @@
 # Mawid
 
+[![CI](https://github.com/Ner0oz/mawid-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ner0oz/mawid-api/actions/workflows/ci.yml)
+
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
 
 **Status:** milestone 1, the project skeleton. There are no booking features yet. The API serves a health check and its own documentation.
