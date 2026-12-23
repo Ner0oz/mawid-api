@@ -1,3 +1,4 @@
+using Mawid.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,6 +18,11 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-that-is-long-enough");
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", $"{authRequestsPerMinute}");
         builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            // Tests expire holds themselves, so nothing changes data behind their back.
+            services.Remove(services.Single(s => s.ImplementationType == typeof(HoldExpiryService)));
+        });
     }
 }

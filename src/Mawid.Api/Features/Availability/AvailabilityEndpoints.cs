@@ -1,4 +1,3 @@
-using Mawid.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Mawid.Api.Features.Availability;
@@ -8,8 +7,6 @@ public sealed record AvailabilityResponse(DateOnly Date, int DurationMinutes, IR
 
 public static class AvailabilityEndpoints
 {
-    public const int MaximumDaysAhead = 365;
-
     public static void MapAvailabilityEndpoints(this IEndpointRouteBuilder routes) =>
         routes.MapGet("/doctors/{id:guid}/availability", GetAsync)
             .WithTags("Availability")
@@ -17,14 +14,13 @@ public static class AvailabilityEndpoints
             .WithSummary("Get free start times for a service on a date in Riyadh");
 
     private static async Task<Results<Ok<AvailabilityResponse>, NotFound, ValidationProblem>> GetAsync(
-        Guid id, Guid serviceId, DateOnly date, AvailabilityService availability, TimeProvider clock, CancellationToken cancellationToken)
+        Guid id, Guid serviceId, DateOnly date, AvailabilityService availability, CancellationToken cancellationToken)
     {
-        var today = RiyadhTime.DateOf(clock.GetUtcNow());
-        if (date < today || date > today.AddDays(MaximumDaysAhead))
+        if (!availability.IsBookable(date))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["Date"] = [$"Choose a date from today up to {MaximumDaysAhead} days ahead."],
+                ["Date"] = [$"Choose a date from today up to {AvailabilityService.MaximumDaysAhead} days ahead."],
             });
         }
 
