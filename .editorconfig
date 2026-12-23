@@ -390,3 +390,6 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 
 [*.cs]
 csharp_style_namespace_declarations = file_scoped:warning
+
+[**/Migrations/*.cs]
+generated_code = true

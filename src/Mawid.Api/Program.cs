@@ -1,15 +1,35 @@
+using FluentValidation;
+using Mawid.Api.Common;
+using Mawid.Api.Features.Auth;
 using Mawid.Infrastructure;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecurityTransformer>();
+    options.AddOperationTransformer<BearerSecurityTransformer>();
+});
+builder.Services.AddProblemDetails();
+// Development would otherwise throw on malformed JSON and answer 500 instead of 400.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 builder.Services.AddInfrastructure();
+builder.Services.AddAuth();
 
 var app = builder.Build();
+
+// These two turn exceptions and empty error responses into ProblemDetails, so they come first.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
+app.MapGroup("/api/v1").MapAuthEndpoints();
 
 app.Run();
