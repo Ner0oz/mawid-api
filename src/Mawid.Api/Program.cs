@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Mawid.Api.Common;
+using Mawid.Api.Features.Appointments;
 using Mawid.Api.Features.Auth;
 using Mawid.Api.Features.Availability;
 using Mawid.Api.Features.Clinics;
@@ -16,6 +17,7 @@ builder.Services.AddOpenApi(options =>
     options.AddOperationTransformer<BearerSecurityTransformer>();
 });
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConcurrencyExceptionHandler>();
 // Development would otherwise throw on malformed JSON and answer 500 instead of 400.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -24,6 +26,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Si
 builder.Services.AddInfrastructure();
 builder.Services.AddAuth();
 builder.Services.AddScoped<AvailabilityService>();
+builder.Services.AddScoped<BookingService>();
 
 var app = builder.Build();
 
@@ -47,5 +50,6 @@ api.MapAuthEndpoints();
 api.MapClinicEndpoints();
 api.MapDoctorEndpoints();
 api.MapAvailabilityEndpoints();
+api.MapAppointmentEndpoints();
 
 app.Run();

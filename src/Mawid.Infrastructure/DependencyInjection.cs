@@ -16,6 +16,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
         });
 
+        services.AddHostedService<HoldExpiryService>();
         services.AddHealthChecks().AddDbContextCheck<MawidDbContext>("database");
 
         return services;
