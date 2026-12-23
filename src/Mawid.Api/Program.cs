@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
 using FluentValidation;
 using Mawid.Api.Common;
 using Mawid.Api.Features.Auth;
+using Mawid.Api.Features.Clinics;
+using Mawid.Api.Features.Doctors;
 using Mawid.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -14,6 +17,8 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddProblemDetails();
 // Development would otherwise throw on malformed JSON and answer 500 instead of 400.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 builder.Services.AddInfrastructure();
 builder.Services.AddAuth();
@@ -34,6 +39,10 @@ app.MapHealthChecks("/health");
 // Lets the deploy workflow see when the new version is live. Render sets the variable.
 app.MapGet("/version", (IConfiguration configuration) => new { Commit = configuration["RENDER_GIT_COMMIT"] ?? "local" })
     .ExcludeFromDescription();
-app.MapGroup("/api/v1").MapAuthEndpoints();
+
+var api = app.MapGroup("/api/v1");
+api.MapAuthEndpoints();
+api.MapClinicEndpoints();
+api.MapDoctorEndpoints();
 
 app.Run();
