@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Mawid.IntegrationTests;
 
-public sealed class ApiFactory(string connectionString, int authRequestsPerMinute = 10_000) : WebApplicationFactory<Program>
+public sealed class ApiFactory(string connectionString, int authRequestsPerMinute = 10_000, string? clientIpHeader = null) : WebApplicationFactory<Program>
 {
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2027, 1, 10, 9, 0, 0, TimeSpan.Zero));
 
@@ -16,6 +16,7 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
         builder.UseSetting("ConnectionStrings:Mawid", connectionString);
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-that-is-long-enough");
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", $"{authRequestsPerMinute}");
+        builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
         builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 }

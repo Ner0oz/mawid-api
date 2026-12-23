@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: dotnet test --solution Mawid.sln --configuration Release --no-build --results-directory TestResults --coverlet --coverlet-output-format cobertura
 
+      - name: Build Docker image
+        run: docker build --tag mawid-api .
+
       - name: Upload coverage
         uses: actions/upload-artifact@v7
         with:

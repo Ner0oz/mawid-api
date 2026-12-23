@@ -20,6 +20,7 @@ builder.Services.AddAuth();
 
 var app = builder.Build();
 
+app.UseClientIpFromProxy();
 // These two turn exceptions and empty error responses into ProblemDetails, so they come first.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -30,6 +31,9 @@ app.UseAuthorization();
 app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
+// Lets the deploy workflow see when the new version is live. Render sets the variable.
+app.MapGet("/version", (IConfiguration configuration) => new { Commit = configuration["RENDER_GIT_COMMIT"] ?? "local" })
+    .ExcludeFromDescription();
 app.MapGroup("/api/v1").MapAuthEndpoints();
 
 app.Run();

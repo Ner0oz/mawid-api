@@ -1,0 +1,21 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
+WORKDIR /source
+
+# Restore first, so this layer is reused until a project file changes.
+COPY global.json Directory.Build.props ./
+COPY src/Mawid.Api/Mawid.Api.csproj src/Mawid.Api/
+COPY src/Mawid.Domain/Mawid.Domain.csproj src/Mawid.Domain/
+COPY src/Mawid.Infrastructure/Mawid.Infrastructure.csproj src/Mawid.Infrastructure/
+RUN dotnet restore src/Mawid.Api
+
+COPY .editorconfig ./
+COPY src/ src/
+RUN dotnet publish src/Mawid.Api --configuration Release --no-restore --output /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID
+# The base image listens on this port.
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Mawid.Api.dll"]
