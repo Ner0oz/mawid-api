@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FluentValidation;
 using Mawid.Api.Common;
 using Mawid.Domain;
@@ -30,7 +31,17 @@ public sealed record AppointmentResponse(
     DateTimeOffset EndsAtUtc,
     AppointmentStatus Status,
     DateTimeOffset? HoldExpiresAtUtc,
-    int FeeHalalas);
+    int FeeHalalas,
+    PaymentStatus? PaymentStatus)
+{
+    public static readonly Expression<Func<Appointment, AppointmentResponse>> FromAppointment = a => new AppointmentResponse(
+        a.Id, a.Doctor!.ClinicId, a.Doctor.Clinic!.NameEn, a.Doctor.Clinic.NameAr,
+        a.DoctorId, a.Doctor.NameEn, a.Doctor.NameAr,
+        a.ServiceId, a.Service!.NameEn, a.Service.NameAr,
+        a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas,
+        // Later rows only record money that was sent straight back.
+        a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault());
+}
 
 /// <summary>What clinic staff see: the appointment and how to reach the patient.</summary>
 public sealed record ClinicAppointmentResponse(AppointmentResponse Appointment, PatientResponse Patient);

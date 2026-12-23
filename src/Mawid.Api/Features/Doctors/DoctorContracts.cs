@@ -34,7 +34,8 @@ public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServ
         RuleFor(r => r.NameAr).NotEmpty().MaximumLength(200);
         RuleFor(r => r.DurationMinutes).InclusiveBetween(SlotGrid.Minutes, 240)
             .Must(minutes => minutes % SlotGrid.Minutes == 0).WithMessage("Use a multiple of 15 minutes.");
-        RuleFor(r => r.FeeHalalas).NotNull().InclusiveBetween(0, 10_000_000);
+        RuleFor(r => r.FeeHalalas).NotNull().InclusiveBetween(0, 10_000_000)
+            .Must(fee => fee is null or 0 or >= 100).WithMessage("Use 0 for a free visit, or at least 100 (1 riyal).");
     }
 }
 

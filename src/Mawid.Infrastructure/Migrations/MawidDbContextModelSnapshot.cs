@@ -211,6 +211,63 @@ namespace Mawid.Infrastructure.Migrations
                     b.ToTable("doctors", (string)null);
                 });
 
+            modelBuilder.Entity("Mawid.Domain.Payment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AmountHalalas")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount_halalas");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider");
+
+                    b.Property<Guid?>("ProviderPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_payment_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payments");
+
+                    b.HasIndex("AppointmentId")
+                        .HasDatabaseName("ix_payments_appointment_id");
+
+                    b.HasIndex("ProviderPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payments_provider_payment_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_payments_status")
+                        .HasFilter("status = 'RefundPending'");
+
+                    b.HasIndex(new[] { "AppointmentId" }, "one_paid")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payments_one_paid_per_appointment")
+                        .HasFilter("status = 'Paid'");
+
+                    b.ToTable("payments", (string)null);
+                });
+
             modelBuilder.Entity("Mawid.Domain.Service", b =>
                 {
                     b.Property<Guid>("Id")
@@ -700,6 +757,16 @@ namespace Mawid.Infrastructure.Migrations
                     b.Navigation("Clinic");
                 });
 
+            modelBuilder.Entity("Mawid.Domain.Payment", b =>
+                {
+                    b.HasOne("Mawid.Domain.Appointment", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payments_appointments_appointment_id");
+                });
+
             modelBuilder.Entity("Mawid.Domain.Service", b =>
                 {
                     b.HasOne("Mawid.Domain.Doctor", null)
@@ -795,6 +862,11 @@ namespace Mawid.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("Mawid.Domain.Appointment", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("Mawid.Domain.Clinic", b =>

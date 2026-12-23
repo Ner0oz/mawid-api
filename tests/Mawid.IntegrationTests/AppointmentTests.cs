@@ -1,11 +1,10 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Mawid.Api.Common;
 using Mawid.Api.Features.Appointments;
 using Mawid.Api.Features.Availability;
 using Mawid.Domain;
 using Mawid.Infrastructure;
+using Mawid.Infrastructure.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -247,20 +246,6 @@ public sealed class AppointmentTests(DatabaseFixture fixture) : IntegrationTest(
         mine.Items.Select(a => a.Id).ShouldBe([ids[2], ids[3], ids[1], ids[0]]);
     }
 
-    private DateOnly? _day;
-
-    // Fixed on first use, so it stays the same when a test moves the clock.
-    private DateOnly Day => _day ??= RiyadhTime.DateOf(Clock.GetUtcNow()).AddDays(7);
-
-    private DateTimeOffset At(int hour, int minute) => RiyadhTime.ToUtc(Day, new TimeOnly(hour, minute));
-
-    private async Task<string> CreatePatientAsync(string? email = null)
-    {
-        email ??= Sara.Email;
-        await RegisterAsync(email);
-        return (await LoginAsync(email)).AccessToken;
-    }
-
     private async Task<AppointmentResponse> GetAppointmentAsync(Guid id, string token) =>
         await ReadAsync<AppointmentResponse>(await GetAsync($"/appointments/{id}", token));
 
@@ -268,18 +253,4 @@ public sealed class AppointmentTests(DatabaseFixture fixture) : IntegrationTest(
         (await ReadAsync<AvailabilityResponse>(await GetAsync(
             $"/doctors/{doctorId}/availability?serviceId={serviceId}&date={Day:yyyy-MM-dd}"))).StartTimesUtc;
 
-    private async Task<HttpResponseMessage> BookAsync(Guid doctorId, Guid serviceId, DateTimeOffset startsAt, string token, string? key = null)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/appointments")
-        {
-            Content = JsonContent.Create(new BookAppointmentRequest(doctorId, serviceId, startsAt)),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        if (key is not null)
-        {
-            request.Headers.Add("Idempotency-Key", key);
-        }
-
-        return await Client.SendAsync(request, Cancellation);
-    }
 }

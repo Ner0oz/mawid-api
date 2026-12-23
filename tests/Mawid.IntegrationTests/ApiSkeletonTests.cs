@@ -25,6 +25,7 @@ public sealed class ApiSkeletonTests : IAsyncDisposable
     [Theory]
     [InlineData("/openapi/v1.json")]
     [InlineData("/scalar")]
+    [InlineData("/pay.html")]
     public async Task Api_docs_are_served(string path)
     {
         using var client = _factory.CreateClient();

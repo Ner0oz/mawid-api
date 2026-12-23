@@ -1,8 +1,8 @@
-using System.Linq.Expressions;
 using System.Security.Claims;
 using Mawid.Api.Common;
 using Mawid.Domain;
 using Mawid.Infrastructure;
+using Mawid.Infrastructure.Payments;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +12,6 @@ namespace Mawid.Api.Features.Appointments;
 public static class AppointmentEndpoints
 {
     private const int MaximumKeyLength = 100;
-
-    private static readonly Expression<Func<Appointment, AppointmentResponse>> ToResponse = a => new AppointmentResponse(
-        a.Id, a.Doctor!.ClinicId, a.Doctor.Clinic!.NameEn, a.Doctor.Clinic.NameAr,
-        a.DoctorId, a.Doctor.NameEn, a.Doctor.NameAr,
-        a.ServiceId, a.Service!.NameEn, a.Service.NameAr,
-        a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas);
 
     public static void MapAppointmentEndpoints(this IEndpointRouteBuilder routes)
     {
@@ -80,7 +74,7 @@ public static class AppointmentEndpoints
         {
             BookingOutcome.Booked => TypedResults.Created(
                 $"/api/v1/appointments/{result.AppointmentId}",
-                await db.Appointments.Where(a => a.Id == result.AppointmentId).Select(ToResponse).SingleAsync(cancellationToken)),
+                await db.Appointments.Where(a => a.Id == result.AppointmentId).Select(AppointmentResponse.FromAppointment).SingleAsync(cancellationToken)),
             BookingOutcome.ServiceNotFound => TypedResults.NotFound(),
             BookingOutcome.NotAStartTime => FieldError(
                 nameof(request.StartsAt), "The doctor doesn't offer this start time. Choose one from the availability list."),
@@ -102,23 +96,53 @@ public static class AppointmentEndpoints
             .ThenBy(a => a.EndsAtUtc > now ? a.StartsAtUtc : (DateTimeOffset?)null)
             .ThenByDescending(a => a.StartsAtUtc)
             .ThenBy(a => a.Id)
-            .Select(ToResponse)
+            .Select(AppointmentResponse.FromAppointment)
             .ToPageAsync(request, cancellationToken));
     }
 
     private static async Task<Results<Ok<AppointmentResponse>, NotFound>> GetAsync(
         Guid id, ClaimsPrincipal principal, MawidDbContext db, CancellationToken cancellationToken) =>
-        await db.AppointmentsVisibleTo(principal).Where(a => a.Id == id).Select(ToResponse).SingleOrDefaultAsync(cancellationToken) is { } appointment
+        await db.AppointmentsVisibleTo(principal).Where(a => a.Id == id).Select(AppointmentResponse.FromAppointment).SingleOrDefaultAsync(cancellationToken) is { } appointment
             ? TypedResults.Ok(appointment)
             : TypedResults.NotFound();
 
-    private static Task<Results<Ok<AppointmentResponse>, NotFound, ProblemHttpResult>> CancelAsync(
-        Guid id, ClaimsPrincipal principal, MawidDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
-        ChangeAsync(
+    private static async Task<Results<Ok<AppointmentResponse>, NotFound, ProblemHttpResult>> CancelAsync(
+        Guid id, ClaimsPrincipal principal, MawidDbContext db, TimeProvider clock, PaymentProcessor payments, CancellationToken cancellationToken)
+    {
+        var byClinic = principal.IsInRole(Roles.ClinicStaff);
+        var now = clock.GetUtcNow();
+        Payment? refund = null;
+
+        var result = await ChangeAsync(
             id, principal, db,
-            a => principal.IsInRole(Roles.ClinicStaff) ? a.TryCancelByClinic() : a.TryCancelByPatient(clock.GetUtcNow()),
+            appointment =>
+            {
+                if (!(byClinic ? appointment.TryCancelByClinic() : appointment.TryCancelByPatient(now)))
+                {
+                    return false;
+                }
+
+                if (RefundPolicy.IsRefundable(appointment.StartsAtUtc, now, byClinic))
+                {
+                    refund = appointment.Payments.SingleOrDefault(p => p.Status == PaymentStatus.Paid);
+                    refund?.StartRefund();
+                }
+
+                return true;
+            },
             "This appointment can no longer be cancelled.",
             cancellationToken);
+
+        if (refund is null)
+        {
+            return result;
+        }
+
+        // The cancellation is saved by now, so the time is free and the refund can be retried on its own.
+        await payments.TryRefundAsync(refund.Id, cancellationToken);
+        return TypedResults.Ok(await db.Appointments.Where(a => a.Id == id)
+            .Select(AppointmentResponse.FromAppointment).SingleAsync(cancellationToken));
+    }
 
     private static Task<Results<Ok<AppointmentResponse>, NotFound, ProblemHttpResult>> ChangeStatusAsync(
         Guid id, ChangeStatusRequest request, ClaimsPrincipal principal, MawidDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
@@ -154,7 +178,8 @@ public static class AppointmentEndpoints
                     a.Id, a.Doctor!.ClinicId, a.Doctor.Clinic!.NameEn, a.Doctor.Clinic.NameAr,
                     a.DoctorId, a.Doctor.NameEn, a.Doctor.NameAr,
                     a.ServiceId, a.Service!.NameEn, a.Service.NameAr,
-                    a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas),
+                    a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas,
+                    a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault()),
                 new PatientResponse(u.FullName, u.PhoneNumber!, u.Email!)))
             .ToPageAsync(request, cancellationToken));
     }
@@ -162,7 +187,7 @@ public static class AppointmentEndpoints
     private static async Task<Results<Ok<AppointmentResponse>, NotFound, ProblemHttpResult>> ChangeAsync(
         Guid id, ClaimsPrincipal principal, MawidDbContext db, Func<Appointment, bool> change, string refusal, CancellationToken cancellationToken)
     {
-        var appointment = await db.AppointmentsVisibleTo(principal).SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+        var appointment = await db.AppointmentsVisibleTo(principal).Include(a => a.Payments).SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
         if (appointment is null)
         {
             return TypedResults.NotFound();
@@ -174,7 +199,7 @@ public static class AppointmentEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(await db.Appointments.Where(a => a.Id == id).Select(ToResponse).SingleAsync(cancellationToken));
+        return TypedResults.Ok(await db.Appointments.Where(a => a.Id == id).Select(AppointmentResponse.FromAppointment).SingleAsync(cancellationToken));
     }
 
     private static ProblemHttpResult Conflict(string detail) =>

@@ -1,6 +1,7 @@
 using Mawid.Api.Features.Availability;
 using Mawid.Domain;
 using Mawid.Infrastructure;
+using Mawid.Infrastructure.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

@@ -42,6 +42,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         await using var connection = await OpenConnectionAsync();
         await _respawner.ResetAsync(connection);
+        Factory.Gateway.Reset();
     }
 
     public async ValueTask DisposeAsync()

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Mawid.Api.Features.Appointments;
 using Mawid.Api.Features.Auth;
 using Mawid.Api.Features.Clinics;
 using Mawid.Api.Features.Doctors;
@@ -137,7 +138,25 @@ public abstract class IntegrationTest(DatabaseFixture fixture) : IAsyncLifetime
         return (doctorId, (await CreateServiceAsync(doctorId, staff)).Id);
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, string? accessToken)
+    private DateOnly? _day;
+
+    /// <summary>A day next week. Fixed on first use, so it stays the same when a test moves the clock.</summary>
+    protected DateOnly Day => _day ??= RiyadhTime.DateOf(Clock.GetUtcNow()).AddDays(7);
+
+    protected DateTimeOffset At(int hour, int minute) => RiyadhTime.ToUtc(Day, new TimeOnly(hour, minute));
+
+    protected async Task<string> CreatePatientAsync(string? email = null)
+    {
+        email ??= Sara.Email;
+        await RegisterAsync(email);
+        return (await LoginAsync(email)).AccessToken;
+    }
+
+    protected Task<HttpResponseMessage> BookAsync(Guid doctorId, Guid serviceId, DateTimeOffset startsAt, string token, string? key = null) =>
+        SendAsync(HttpMethod.Post, "/appointments", new BookAppointmentRequest(doctorId, serviceId, startsAt), token, key);
+
+    private async Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string path, object? body, string? accessToken, string? idempotencyKey = null)
     {
         using var request = new HttpRequestMessage(method, $"/api/v1{path}");
         if (body is not null)
@@ -148,6 +167,11 @@ public abstract class IntegrationTest(DatabaseFixture fixture) : IAsyncLifetime
         if (accessToken is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
         }
 
         return await Client.SendAsync(request, Cancellation);
