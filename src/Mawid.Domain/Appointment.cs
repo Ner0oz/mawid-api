@@ -39,6 +39,7 @@ public class Appointment
 
     public Doctor? Doctor { get; init; }
     public Service? Service { get; init; }
+    public List<Payment> Payments { get; } = [];
 
     /// <summary>Holds the time for 10 minutes. A free visit needs no payment, so it is confirmed at once.</summary>
     public static Appointment Book(Service service, Guid patientId, DateTimeOffset startsAtUtc, DateTimeOffset now, string? idempotencyKey) => new()

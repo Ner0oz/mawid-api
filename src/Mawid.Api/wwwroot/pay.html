@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mawid test payment</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.4/dist/moyasar.css" integrity="sha384-MzArv1EcEURMhgartt1Rxqx0J/YIVRkTSWSiYPAjcsPvCBawwsNU3KwGTpRU3FAu" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/moyasar-payment-form@2.3.4/dist/moyasar.umd.js" integrity="sha384-am4jLw3CDkrQn7mdoF9DwD9CfXqOUKIadNAFqgx9SwAYZcEzJVtGmDxijnp1uqYP" crossorigin="anonymous"></script>
+  <script defer src="pay.js"></script>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+    button { margin-top: 1rem; padding: .5rem 1rem; font: inherit; }
+    [role=status] { margin: 1rem 0; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Mawid test payment</h1>
+  <p>For trying the payment flow with Moyasar's <a href="https://docs.moyasar.com/guides/card-payments/test-cards">test cards</a>. No real money moves. The mada card <code>4201 3201 1111 1010</code> is approved.</p>
+
+  <form id="start">
+    <label>Access token <input name="token" type="password" autocomplete="off" required></label>
+    <label>Appointment ID <input name="appointment" autocomplete="off" required></label>
+    <button>Open payment form</button>
+  </form>
+
+  <p id="message" role="status"></p>
+  <div class="mysr-form"></div>
+</body>
+</html>

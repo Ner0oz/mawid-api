@@ -6,6 +6,7 @@ using Mawid.Api.Features.Auth;
 using Mawid.Api.Features.Availability;
 using Mawid.Api.Features.Clinics;
 using Mawid.Api.Features.Doctors;
+using Mawid.Api.Features.Payments;
 using Mawid.Infrastructure;
 using Scalar.AspNetCore;
 
@@ -38,6 +39,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapStaticAssets();
 app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
@@ -51,5 +53,6 @@ api.MapClinicEndpoints();
 api.MapDoctorEndpoints();
 api.MapAvailabilityEndpoints();
 api.MapAppointmentEndpoints();
+api.MapPaymentEndpoints();
 
 app.Run();

@@ -1,3 +1,5 @@
+using Mawid.Infrastructure.Jobs;
+using Mawid.Infrastructure.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +18,11 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention();
         });
 
-        services.AddHostedService<HoldExpiryService>();
+        services.AddOptions<MoyasarOptions>().BindConfiguration(MoyasarOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
+        services.AddHttpClient<IPaymentGateway, MoyasarGateway>();
+        services.AddScoped<PaymentProcessor>();
+        services.AddHostedService<HoldExpiryJob>();
+        services.AddHostedService<RefundJob>();
         services.AddHealthChecks().AddDbContextCheck<MawidDbContext>("database");
 
         return services;

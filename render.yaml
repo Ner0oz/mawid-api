@@ -19,3 +19,10 @@ services:
       # Requests arrive through Cloudflare, which sets this header itself.
       - key: Proxy__ClientIpHeader
         value: CF-Connecting-IP
+      # Test keys from Moyasar. Leave them empty to run without payments.
+      - key: Moyasar__PublishableKey
+        sync: false
+      - key: Moyasar__SecretKey
+        sync: false
+      - key: Moyasar__WebhookSecret
+        sync: false

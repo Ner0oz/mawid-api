@@ -26,11 +26,14 @@ public class MawidDbContext(DbContextOptions<MawidDbContext> options)
 
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
+    public DbSet<Payment> Payments => Set<Payment>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ConfigureClinics();
         builder.ConfigureAppointments();
+        builder.ConfigurePayments();
 
         // Identity names its tables AspNetUsers and so on, which the snake_case convention leaves alone.
         builder.Entity<AppUser>(user =>
