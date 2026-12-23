@@ -2,18 +2,74 @@
 
 [![CI](https://github.com/Ner0oz/mawid-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ner0oz/mawid-api/actions/workflows/ci.yml)
 
-Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
+Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients find a doctor, hold a time and pay the consultation fee. Clinic staff manage doctors, schedules and the day's appointments.
 
-**Status:** all planned features are built. Payments run in test mode only.
-
-## Requirements
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (the version is pinned in `global.json`)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- **No double bookings.** The database itself refuses overlapping visits. A test sends 20 overlapping requests at once, and exactly one succeeds.
+- **Payments that survive real life.** Late, repeated, wrong or cancelled payments are refunded, and refunds are retried when the gateway is down. Test mode only.
+- **Tested against the real thing.** Integration tests make HTTP calls to the running API with a real PostgreSQL in Docker.
+- **Little personal data.** Name, phone and email. Nothing medical.
 
 ## Run it
 
-First-time setup, in PowerShell. This creates your own token signing key and keeps it outside the repository:
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```sh
+docker compose up --build
+```
+
+Then open http://localhost:8080/scalar for the API docs. The demo data has three clinics and these accounts, all with the password `demo-password`:
+
+| Email | Role |
+| --- | --- |
+| `patient@demo.example` | Patient |
+| `staff@demo.example` | Staff of Olaya Family Clinic |
+| `admin@demo.example` | Admin |
+
+[Mawid.http](src/Mawid.Api/Mawid.http) books a visit step by step in Visual Studio. `docker compose down -v` removes everything.
+
+## How it works
+
+[docs/architecture.md](docs/architecture.md) has the diagrams. The main decisions:
+
+- [Prevent overlaps with a PostgreSQL exclusion constraint](docs/adr/0001-exclusion-constraint.md)
+- [Ask the gateway instead of trusting webhooks](docs/adr/0002-verify-payments-with-the-gateway.md)
+- [Issue our own JWTs](docs/adr/0003-own-jwt-endpoints.md)
+
+| Project | Contents |
+| --- | --- |
+| `src/Mawid.Api` | Endpoints, validation and sign-in, grouped by feature |
+| `src/Mawid.Domain` | Scheduling, appointment and refund rules, with no database or web dependencies |
+| `src/Mawid.Infrastructure` | EF Core, payments and background jobs |
+| `tests/Mawid.UnitTests` | Fast tests of the rules |
+| `tests/Mawid.IntegrationTests` | HTTP tests against the API and a real PostgreSQL |
+
+## Endpoints
+
+All routes start with `/api/v1`.
+
+| Route | Who |
+| --- | --- |
+| `POST /auth/register`, `/auth/login`, `/auth/refresh` | Anyone |
+| `GET /me` | Signed in |
+| `GET /clinics?city=&specialty=`, `GET /clinics/{id}` | Anyone |
+| `GET /doctors/{id}/availability?serviceId=&date=` | Anyone |
+| `POST /clinics` | Admin |
+| `PUT /clinics/{id}`, `POST /clinics/{id}/doctors` | Staff of the clinic |
+| `POST /doctors/{id}/services`, `PUT /doctors/{id}/working-hours`, `POST /doctors/{id}/time-off` | Staff of the clinic |
+| `GET /clinics/{id}/appointments?date=&doctorId=` | Staff of the clinic |
+| `POST /appointments`, `GET /appointments/mine` | Patient |
+| `GET /appointments/{id}`, `POST /appointments/{id}/cancel` | The patient, or staff of the clinic |
+| `POST /appointments/{id}/status` | Staff of the clinic |
+| `POST /appointments/{id}/payments`, `POST /payments/{id}/verify` | Patient |
+| `POST /webhooks/moyasar` | Moyasar |
+
+Register and login share a limit of 5 requests a minute per IP address. Send an `Idempotency-Key` header with a booking to make retries safe. [docs/payments.md](docs/payments.md) explains payments and how to try them.
+
+## Work on it
+
+You also need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The version is pinned in `global.json`.
+
+Once, in PowerShell, create your own token signing key. It is kept outside the repository:
 
 ```powershell
 $bytes = New-Object byte[] 48
@@ -22,98 +78,33 @@ dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($bytes)) --p
 dotnet tool restore
 ```
 
-Then start PostgreSQL, apply the migrations and run the API:
+Then run the API at http://localhost:5166/scalar:
 
 ```sh
-docker compose up -d --wait
+docker compose up -d --wait postgres
 dotnet ef database update --project src/Mawid.Infrastructure --startup-project src/Mawid.Api
 dotnet run --project src/Mawid.Api --launch-profile http
 ```
 
-| URL | What it is |
-| --- | --- |
-| http://localhost:5166/scalar | API documentation |
-| http://localhost:5166/openapi/v1.json | OpenAPI document |
-| http://localhost:5166/health | `200` when the API can reach the database, `503` when it can't |
+Run the tests, with Docker running:
 
-`docker compose down` stops PostgreSQL and keeps its data. Add `-v` to delete the data too.
+```sh
+dotnet test --solution Mawid.sln
+```
 
-The database password in `docker-compose.yml` and `appsettings.Development.json` is for local use only. Real secrets belong in `dotnet user-secrets` or environment variables, never in Git.
+The unit tests alone don't need Docker: `dotnet test --project tests/Mawid.UnitTests`.
 
-## Accounts
+### Create an admin without the demo data
 
-| Route | What it does |
-| --- | --- |
-| `POST /api/v1/auth/register` | Creates a patient account |
-| `POST /api/v1/auth/login` | Returns an access token (15 minutes) and a refresh token (14 days) |
-| `POST /api/v1/auth/refresh` | Swaps a refresh token for a new pair; each one works once |
-| `GET /api/v1/me` | Returns the signed-in user's profile |
-
-Register and login share a limit of 5 requests a minute per IP address. Refresh tokens are stored only as SHA-256 hashes, and every error is a `ProblemDetails` response.
-
-## Clinics and doctors
-
-| Route | Who |
-| --- | --- |
-| `GET /api/v1/clinics?city=&specialty=` and `GET /api/v1/clinics/{id}` | Anyone |
-| `GET /api/v1/doctors/{id}/availability?serviceId=&date=2027-01-15` | Anyone |
-| `POST /api/v1/clinics` | Admin |
-| `PUT /api/v1/clinics/{id}`, `POST /api/v1/clinics/{id}/doctors` | Staff of the clinic |
-| `POST /api/v1/doctors/{id}/services`, `PUT .../working-hours`, `POST .../time-off` | Staff of the clinic |
-
-Staff of another clinic get `404`, not `403`, so nobody can probe for other clinics' data.
-
-### Create the first admin
-
-No endpoint can create an admin, on purpose. Register an account, then run this in the database, for example in Neon's SQL editor, and log in again:
+No endpoint can create an admin, on purpose. Register an account, run this in the database, and log in again:
 
 ```sql
 UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE name = 'Admin')
 WHERE user_id = (SELECT id FROM users WHERE email = 'you@example.com');
 ```
 
-## Appointments
-
-| Route | Who |
-| --- | --- |
-| `POST /api/v1/appointments` | Patient |
-| `GET /api/v1/appointments/mine` | Patient |
-| `GET /api/v1/appointments/{id}`, `POST .../cancel` | The patient, or staff of the clinic |
-| `POST /api/v1/appointments/{id}/status` | Staff of the clinic |
-| `GET /api/v1/clinics/{id}/appointments?date=&doctorId=` | Staff of the clinic |
-
-Booking holds the time for 10 minutes. Two PostgreSQL exclusion constraints guarantee that neither a doctor nor a patient is ever in two visits at once, even when requests arrive together. An `Idempotency-Key` header makes retries safe.
-
-## Payments
-
-The consultation fee is paid with mada, Visa or Mastercard through Moyasar in test mode, confirmed by the app or by webhook, and refunded when the rules allow. [docs/payments.md](docs/payments.md) explains the flow and the setup.
-
-## Test it
-
-```sh
-dotnet test --solution Mawid.sln
-```
-
-Docker must be running: the integration tests start their own temporary PostgreSQL container, separate from the one in `docker-compose.yml`.
-
-To run only the unit tests, which don't need Docker:
-
-```sh
-dotnet test --project tests/Mawid.UnitTests
-```
-
-## Layout
-
-| Project | Contents |
-| --- | --- |
-| `src/Mawid.Api` | Endpoints and startup |
-| `src/Mawid.Domain` | Entities and scheduling rules, with no database or web dependencies |
-| `src/Mawid.Infrastructure` | EF Core and PostgreSQL |
-| `tests/Mawid.UnitTests` | Fast tests of the domain |
-| `tests/Mawid.IntegrationTests` | HTTP tests against the API and a real PostgreSQL |
-
 ## CI and deployment
 
-GitHub Actions runs `.github/workflows/ci.yml` on every pull request and every push to `main`: restore, formatting check, build with warnings as errors, all tests with coverage, then a Docker image build.
+Every pull request is checked for formatting, built with warnings as errors, tested with coverage, and built as a Docker image. After a merge, once CI passes on `main`, the deploy workflow applies the migrations, deploys to Render, and waits until the new version is live and healthy. [docs/deployment.md](docs/deployment.md) has the setup.
 
-After CI passes on `main`, `.github/workflows/deploy.yml` applies the database migrations and deploys to Render. [docs/deployment.md](docs/deployment.md) has the setup. The free plan sleeps when idle, so the first request after a while takes about a minute.
+The free plan sleeps when idle, so the first request after a while takes about a minute.

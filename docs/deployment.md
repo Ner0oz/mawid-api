@@ -34,3 +34,7 @@ The connection string and the deploy hook URL are secrets. Never put them in a f
 ## Rolling back
 
 Revert the pull request and merge the revert. Migrations are not undone, so a change that removes or renames a column needs two releases: first stop using the column, then remove it.
+
+## Demo data on the live API
+
+After the first successful deploy, set `Demo__Seed` to `true` under **Environment** on Render to add three made-up clinics. No accounts are created unless `Demo__Password` is also set. Leave that one out on a public address: it would create an admin account with that password.

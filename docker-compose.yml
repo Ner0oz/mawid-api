@@ -1,4 +1,6 @@
-# Local development only. The password below is not a secret and must never be used on a host.
+# For your own computer only. The passwords and the signing key below are public, so never use them on a host.
+#   docker compose up --build          everything, with demo data: http://localhost:8080/scalar
+#   docker compose up -d postgres      only the database, for running the API with dotnet run
 services:
   postgres:
     image: postgres:17-alpine
@@ -15,6 +17,24 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Mawid: Host=postgres;Database=mawid;Username=mawid;Password=mawid_local_only
+      Jwt__SigningKey: local-only-signing-key-that-everyone-can-read
+      Database__MigrateOnStart: "true"
+      Demo__Seed: "true"
+      Demo__Password: demo-password
+      # Optional: put your Moyasar test keys in a .env file next to this one.
+      Moyasar__PublishableKey: ${MOYASAR_PUBLISHABLE_KEY:-}
+      Moyasar__SecretKey: ${MOYASAR_SECRET_KEY:-}
+      Moyasar__WebhookSecret: ${MOYASAR_WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:8080:8080"
 
 volumes:
   postgres-data:
