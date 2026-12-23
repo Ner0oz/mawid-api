@@ -173,11 +173,5 @@ public sealed class AuthTests(DatabaseFixture fixture) : IntegrationTest(fixture
 
     private Task<HttpResponseMessage> RefreshAsync(TokenResponse tokens) =>
         PostAsync("/auth/refresh", new RefreshRequest(tokens.RefreshToken));
-
-    private static async Task<ProblemDetails> ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
-    {
-        response.StatusCode.ShouldBe(status);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>(Cancellation))!;
-    }
 }
+

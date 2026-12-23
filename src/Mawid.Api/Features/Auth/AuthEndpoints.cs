@@ -67,7 +67,7 @@ public static class AuthEndpoints
                 return EmailTaken();
             }
 
-            ThrowIfFailed(created);
+            created.ThrowIfFailed();
         }
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
@@ -75,7 +75,7 @@ public static class AuthEndpoints
             return EmailTaken();
         }
 
-        ThrowIfFailed(await users.AddToRoleAsync(user, Roles.Patient));
+        (await users.AddToRoleAsync(user, Roles.Patient)).ThrowIfFailed();
         await transaction.CommitAsync(cancellationToken);
 
         return TypedResults.Created("/api/v1/me", ToResponse(user, Roles.Patient));
@@ -123,12 +123,5 @@ public static class AuthEndpoints
 
     private static ProblemHttpResult Unauthorized(string detail) =>
         TypedResults.Problem(detail, statusCode: StatusCodes.Status401Unauthorized);
-
-    private static void ThrowIfFailed(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException($"Identity error: {string.Join(", ", result.Errors.Select(e => e.Code))}");
-        }
-    }
 }
+

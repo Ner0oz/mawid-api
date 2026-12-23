@@ -1,3 +1,4 @@
+using Mawid.Domain;
 using Mawid.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -11,9 +12,22 @@ public class MawidDbContext(DbContextOptions<MawidDbContext> options)
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<Clinic> Clinics => Set<Clinic>();
+
+    public DbSet<ClinicStaff> ClinicStaff => Set<ClinicStaff>();
+
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+
+    public DbSet<Service> Services => Set<Service>();
+
+    public DbSet<WorkingHours> WorkingHours => Set<WorkingHours>();
+
+    public DbSet<TimeOff> TimeOff => Set<TimeOff>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ConfigureClinics();
 
         // Identity names its tables AspNetUsers and so on, which the snake_case convention leaves alone.
         builder.Entity<AppUser>(user =>

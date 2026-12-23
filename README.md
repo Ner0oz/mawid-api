@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
 
-**Status:** milestone 3, deployment. There are no booking features yet.
+**Status:** milestone 4, clinics and doctors. There are no booking features yet.
 
 ## Requirements
 
@@ -50,6 +50,26 @@ The database password in `docker-compose.yml` and `appsettings.Development.json`
 | `GET /api/v1/me` | Returns the signed-in user's profile |
 
 Register and login share a limit of 5 requests a minute per IP address. Refresh tokens are stored only as SHA-256 hashes, and every error is a `ProblemDetails` response.
+
+## Clinics and doctors
+
+| Route | Who |
+| --- | --- |
+| `GET /api/v1/clinics?city=&specialty=` and `GET /api/v1/clinics/{id}` | Anyone |
+| `POST /api/v1/clinics` | Admin |
+| `PUT /api/v1/clinics/{id}`, `POST /api/v1/clinics/{id}/doctors` | Staff of the clinic |
+| `POST /api/v1/doctors/{id}/services`, `PUT .../working-hours`, `POST .../time-off` | Staff of the clinic |
+
+Staff of another clinic get `404`, not `403`, so nobody can probe for other clinics' data.
+
+### Create the first admin
+
+No endpoint can create an admin, on purpose. Register an account, then run this in the database, for example in Neon's SQL editor, and log in again:
+
+```sql
+UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE name = 'Admin')
+WHERE user_id = (SELECT id FROM users WHERE email = 'you@example.com');
+```
 
 ## Test it
 
