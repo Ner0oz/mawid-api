@@ -121,6 +121,16 @@ public abstract class IntegrationTest(DatabaseFixture fixture) : IAsyncLifetime
         await ReadAsync<ServiceResponse>(await PostAsync(
             $"/doctors/{doctorId}/services", new CreateServiceRequest("First visit", "زيارة أولى", minutes, fee), staffToken));
 
+    /// <summary>A doctor who works 09:00 to 12:00 every day, with one 30-minute service.</summary>
+    protected async Task<(Guid DoctorId, Guid ServiceId, string StaffToken)> CreateDoctorWithHoursAsync()
+    {
+        var (clinicId, staff) = await CreateClinicAsync(await CreateAdminAsync(), "staff@example.com");
+        var doctorId = await CreateDoctorAsync(clinicId, staff);
+        var shifts = Enum.GetValues<DayOfWeek>().Select(day => new Shift(day, new TimeOnly(9, 0), new TimeOnly(12, 0))).ToList();
+        await ReadAsync<List<Shift>>(await PutAsync($"/doctors/{doctorId}/working-hours", new SetWorkingHoursRequest(shifts), staff));
+        return (doctorId, (await CreateServiceAsync(doctorId, staff)).Id, staff);
+    }
+
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, string? accessToken)
     {
         using var request = new HttpRequestMessage(method, $"/api/v1{path}");

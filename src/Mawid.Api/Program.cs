@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using FluentValidation;
 using Mawid.Api.Common;
 using Mawid.Api.Features.Auth;
+using Mawid.Api.Features.Availability;
 using Mawid.Api.Features.Clinics;
 using Mawid.Api.Features.Doctors;
 using Mawid.Infrastructure;
@@ -22,6 +23,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 builder.Services.AddInfrastructure();
 builder.Services.AddAuth();
+builder.Services.AddScoped<AvailabilityService>();
 
 var app = builder.Build();
 
@@ -44,5 +46,6 @@ var api = app.MapGroup("/api/v1");
 api.MapAuthEndpoints();
 api.MapClinicEndpoints();
 api.MapDoctorEndpoints();
+api.MapAvailabilityEndpoints();
 
 app.Run();
