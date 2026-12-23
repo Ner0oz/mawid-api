@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
 
-**Status:** milestone 4, clinics and doctors. There are no booking features yet.
+**Status:** milestone 5, availability. Booking is next.
 
 ## Requirements
 
@@ -56,6 +56,7 @@ Register and login share a limit of 5 requests a minute per IP address. Refresh 
 | Route | Who |
 | --- | --- |
 | `GET /api/v1/clinics?city=&specialty=` and `GET /api/v1/clinics/{id}` | Anyone |
+| `GET /api/v1/doctors/{id}/availability?serviceId=&date=2027-01-15` | Anyone |
 | `POST /api/v1/clinics` | Admin |
 | `PUT /api/v1/clinics/{id}`, `POST /api/v1/clinics/{id}/doctors` | Staff of the clinic |
 | `POST /api/v1/doctors/{id}/services`, `PUT .../working-hours`, `POST .../time-off` | Staff of the clinic |
