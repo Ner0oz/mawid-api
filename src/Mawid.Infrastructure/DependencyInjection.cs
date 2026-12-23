@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddOptions<MoyasarOptions>().BindConfiguration(MoyasarOptions.SectionName).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpClient<IPaymentGateway, MoyasarGateway>();
         services.AddScoped<PaymentProcessor>();
+        services.AddScoped<DemoData>();
         services.AddHostedService<HoldExpiryJob>();
         services.AddHostedService<RefundJob>();
         services.AddHealthChecks().AddDbContextCheck<MawidDbContext>("database");

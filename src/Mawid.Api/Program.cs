@@ -55,4 +55,5 @@ api.MapAvailabilityEndpoints();
 api.MapAppointmentEndpoints();
 api.MapPaymentEndpoints();
 
-app.Run();
+await app.PrepareDatabaseAsync();
+await app.RunAsync();
