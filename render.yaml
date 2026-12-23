@@ -1,0 +1,21 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: mawid-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    # Only .github/workflows/deploy.yml deploys, after CI passes and migrations are applied.
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: ConnectionStrings__Mawid
+        sync: false
+      - key: Jwt__SigningKey
+        generateValue: true
+      # Requests arrive through Cloudflare, which sets this header itself.
+      - key: Proxy__ClientIpHeader
+        value: CF-Connecting-IP

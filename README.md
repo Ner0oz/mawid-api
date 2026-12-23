@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
 
-**Status:** milestone 2, accounts and sign-in. There are no booking features yet.
+**Status:** milestone 3, deployment. There are no booking features yet.
 
 ## Requirements
 
@@ -75,6 +75,8 @@ dotnet test --project tests/Mawid.UnitTests
 | `tests/Mawid.UnitTests` | Fast tests of the domain |
 | `tests/Mawid.IntegrationTests` | HTTP tests against the API and a real PostgreSQL |
 
-## CI
+## CI and deployment
 
-GitHub Actions runs `.github/workflows/ci.yml` on every pull request and every push to `main`: restore, formatting check, build with warnings as errors, then all tests with coverage.
+GitHub Actions runs `.github/workflows/ci.yml` on every pull request and every push to `main`: restore, formatting check, build with warnings as errors, all tests with coverage, then a Docker image build.
+
+After CI passes on `main`, `.github/workflows/deploy.yml` applies the database migrations and deploys to Render. [docs/deployment.md](docs/deployment.md) has the setup. The free plan sleeps when idle, so the first request after a while takes about a minute.
