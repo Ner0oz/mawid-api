@@ -1,5 +1,53 @@
+using Mawid.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using RoleNames = Mawid.Domain.Roles;
 
 namespace Mawid.Infrastructure;
 
-public class MawidDbContext(DbContextOptions<MawidDbContext> options) : DbContext(options);
+public class MawidDbContext(DbContextOptions<MawidDbContext> options)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
+{
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        // Identity names its tables AspNetUsers and so on, which the snake_case convention leaves alone.
+        builder.Entity<AppUser>(user =>
+        {
+            user.ToTable("users");
+            user.Property(u => u.FullName).HasMaxLength(200);
+        });
+        builder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
+        builder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens");
+        builder.Entity<IdentityRoleClaim<Guid>>().ToTable("role_claims");
+        builder.Entity<IdentityRole<Guid>>(role =>
+        {
+            role.ToTable("roles");
+            role.HasData(
+                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a01", RoleNames.Patient),
+                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a02", RoleNames.ClinicStaff),
+                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a03", RoleNames.Admin));
+        });
+
+        builder.Entity<RefreshToken>(token =>
+        {
+            token.Property(t => t.TokenHash).HasMaxLength(64);
+            token.HasIndex(t => t.TokenHash).IsUnique();
+            token.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+    }
+
+    // Seeded values must be constant, or every new migration would try to update them.
+    private static IdentityRole<Guid> CreateRole(string id, string name) => new(name)
+    {
+        Id = Guid.Parse(id),
+        NormalizedName = name.ToUpperInvariant(),
+        ConcurrencyStamp = id,
+    };
+}

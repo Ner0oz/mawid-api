@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients will be able to find a doctor, hold a time slot and pay the consultation fee; clinic staff will manage doctors, schedules and the day's appointments.
 
-**Status:** milestone 1, the project skeleton. There are no booking features yet. The API serves a health check and its own documentation.
+**Status:** milestone 2, accounts and sign-in. There are no booking features yet.
 
 ## Requirements
 
@@ -13,8 +13,20 @@ Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET C
 
 ## Run it
 
+First-time setup, in PowerShell. This creates your own token signing key and keeps it outside the repository:
+
+```powershell
+$bytes = New-Object byte[] 48
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($bytes)) --project src/Mawid.Api | Out-Null
+dotnet tool restore
+```
+
+Then start PostgreSQL, apply the migrations and run the API:
+
 ```sh
 docker compose up -d --wait
+dotnet ef database update --project src/Mawid.Infrastructure --startup-project src/Mawid.Api
 dotnet run --project src/Mawid.Api --launch-profile http
 ```
 
@@ -27,6 +39,17 @@ dotnet run --project src/Mawid.Api --launch-profile http
 `docker compose down` stops PostgreSQL and keeps its data. Add `-v` to delete the data too.
 
 The database password in `docker-compose.yml` and `appsettings.Development.json` is for local use only. Real secrets belong in `dotnet user-secrets` or environment variables, never in Git.
+
+## Accounts
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/v1/auth/register` | Creates a patient account |
+| `POST /api/v1/auth/login` | Returns an access token (15 minutes) and a refresh token (14 days) |
+| `POST /api/v1/auth/refresh` | Swaps a refresh token for a new pair; each one works once |
+| `GET /api/v1/me` | Returns the signed-in user's profile |
+
+Register and login share a limit of 5 requests a minute per IP address. Refresh tokens are stored only as SHA-256 hashes, and every error is a `ProblemDetails` response.
 
 ## Test it
 
