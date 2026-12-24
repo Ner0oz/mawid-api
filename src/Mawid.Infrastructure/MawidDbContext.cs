@@ -52,7 +52,8 @@ public class MawidDbContext(DbContextOptions<MawidDbContext> options)
             role.HasData(
                 CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a01", RoleNames.Patient),
                 CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a02", RoleNames.ClinicStaff),
-                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a03", RoleNames.Admin));
+                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a03", RoleNames.Admin),
+                CreateRole("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a04", RoleNames.Doctor));
         });
 
         builder.Entity<RefreshToken>(token =>

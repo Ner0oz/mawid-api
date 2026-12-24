@@ -22,12 +22,17 @@ public static class CurrentUser
         return db.Doctors.Where(d => db.ClinicStaff.Any(s => s.ClinicId == d.ClinicId && s.UserId == userId));
     }
 
-    /// <summary>A patient's own appointments, or those at the clinics a staff member manages.</summary>
+    /// <summary>A patient's own appointments, a doctor's own list, or those at the clinics a staff member manages.</summary>
     public static IQueryable<Appointment> AppointmentsVisibleTo(this MawidDbContext db, ClaimsPrincipal principal)
     {
         var userId = principal.GetUserId();
-        return principal.IsInRole(Roles.ClinicStaff)
-            ? db.Appointments.Where(a => db.ClinicStaff.Any(s => s.ClinicId == a.Doctor!.ClinicId && s.UserId == userId))
+        if (principal.IsInRole(Roles.ClinicStaff))
+        {
+            return db.Appointments.Where(a => db.ClinicStaff.Any(s => s.ClinicId == a.Doctor!.ClinicId && s.UserId == userId));
+        }
+
+        return principal.IsInRole(Roles.Doctor)
+            ? db.Appointments.Where(a => a.Doctor!.UserId == userId)
             : db.Appointments.Where(a => a.PatientId == userId);
     }
 }

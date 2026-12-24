@@ -1,0 +1,43 @@
+# Runs Mawid together with MedLog (https://github.com/Ner0oz/Medlog), with matching demo data.
+#   docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
+# For your own computer only: the passwords and keys below are public.
+# To use a local copy of MedLog, set MEDLOG_SOURCE to its Medlog-API folder.
+services:
+  api:
+    environment:
+      MedLog__BaseUrl: http://medlog-api:8080
+      MedLog__SigningKey: local-only-key-shared-by-mawid-and-medlog
+
+  medlog-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: medlog
+      POSTGRES_USER: medlog
+      POSTGRES_PASSWORD: medlog_local_only
+    volumes:
+      - medlog-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medlog -d medlog"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  medlog-api:
+    build: ${MEDLOG_SOURCE:-https://github.com/Ner0oz/Medlog.git#main:Medlog-API}
+    depends_on:
+      medlog-postgres:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=medlog-postgres;Database=medlog;Username=medlog;Password=medlog_local_only
+      Jwt__Key: local-only-medlog-key-that-everyone-can-read
+      Mawid__SigningKey: local-only-key-shared-by-mawid-and-medlog
+      Database__MigrateOnStart: "true"
+      Demo__Seed: "true"
+      Demo__Password: demo-password
+      # Mawid's demo patient, from DemoData.PatientId.
+      Demo__MawidPatientId: 5d0c1f0e-3f0b-4c1a-9a55-0d6f3c2b7e01
+    ports:
+      - "127.0.0.1:5033:8080"
+
+volumes:
+  medlog-postgres-data:

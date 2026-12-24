@@ -68,6 +68,10 @@ namespace Mawid.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("service_id");
 
+                    b.Property<bool>("SharesHealthRecord")
+                        .HasColumnType("boolean")
+                        .HasColumnName("shares_health_record");
+
                     b.Property<DateTimeOffset>("StartsAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at_utc");
@@ -202,11 +206,18 @@ namespace Mawid.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("specialty");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_doctors");
 
                     b.HasIndex("ClinicId")
                         .HasDatabaseName("ix_doctors_clinic_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_doctors_user_id");
 
                     b.ToTable("doctors", (string)null);
                 });
@@ -567,6 +578,13 @@ namespace Mawid.Infrastructure.Migrations
                             ConcurrencyStamp = "0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a03",
                             Name = "Admin",
                             NormalizedName = "ADMIN"
+                        },
+                        new
+                        {
+                            Id = new Guid("0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a04"),
+                            ConcurrencyStamp = "0f0c7c5e-8a52-4a0e-9d57-6a1f3f0b7a04",
+                            Name = "Doctor",
+                            NormalizedName = "DOCTOR"
                         });
                 });
 
@@ -753,6 +771,12 @@ namespace Mawid.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_doctors_clinics_clinic_id");
+
+                    b.HasOne("Mawid.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_doctors_asp_net_users_user_id");
 
                     b.Navigation("Clinic");
                 });

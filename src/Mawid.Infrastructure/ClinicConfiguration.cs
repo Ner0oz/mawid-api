@@ -31,6 +31,8 @@ internal static class ClinicConfiguration
             doctor.Property(d => d.NameEn).HasMaxLength(NameLength);
             doctor.Property(d => d.NameAr).HasMaxLength(NameLength);
             doctor.Property(d => d.Specialty).HasConversion<string>().HasMaxLength(50);
+            // Not unique: one doctor can work at two clinics with the same account.
+            doctor.HasOne<AppUser>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.SetNull);
             doctor.HasMany(d => d.Services).WithOne().HasForeignKey(s => s.DoctorId);
         });
 

@@ -31,19 +31,24 @@ public static class AppointmentEndpoints
             .RequireAuthorization(policy => policy.RequireRole(Roles.Patient))
             .WithSummary("List my appointments, upcoming first");
 
+        appointments.MapGet("/assigned", GetAssignedAsync)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Doctor))
+            .WithSummary("List the signed-in doctor's visits on a date in Riyadh");
+
         var shared = appointments.MapGroup("/{id:guid}")
-            .RequireAuthorization(policy => policy.RequireRole(Roles.Patient, Roles.ClinicStaff))
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Patient, Roles.ClinicStaff, Roles.Doctor))
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         shared.MapGet("", GetAsync).WithSummary("Get one appointment");
 
         shared.MapPost("/cancel", CancelAsync)
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Patient, Roles.ClinicStaff))
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Cancel an appointment");
 
         shared.MapPost("/status", ChangeStatusAsync)
             .Validate<ChangeStatusRequest>()
-            .RequireAuthorization(policy => policy.RequireRole(Roles.ClinicStaff))
+            .RequireAuthorization(policy => policy.RequireRole(Roles.ClinicStaff, Roles.Doctor))
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithSummary("Mark an appointment checked in, completed or no-show");
 
@@ -98,6 +103,26 @@ public static class AppointmentEndpoints
             .ThenBy(a => a.Id)
             .Select(AppointmentResponse.FromAppointment)
             .ToPageAsync(request, cancellationToken));
+    }
+
+    // Holds are left out: the visit isn't certain until it is paid. One doctor's day is short, so there are no pages.
+    private static async Task<Ok<List<DoctorAppointmentResponse>>> GetAssignedAsync(
+        [AsParameters] DoctorDayRequest request, ClaimsPrincipal principal, MawidDbContext db, CancellationToken cancellationToken)
+    {
+        var dayStart = RiyadhTime.ToUtc(request.Date, TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
+        var visits = await db.AppointmentsVisibleTo(principal)
+            .Where(a => a.StartsAtUtc >= dayStart && a.StartsAtUtc < dayEnd)
+            .Where(a => a.Status != AppointmentStatus.Held && a.Status != AppointmentStatus.Expired && a.Status != AppointmentStatus.Cancelled)
+            .OrderBy(a => a.StartsAtUtc)
+            .Select(AppointmentResponse.FromAppointment)
+            .ToListAsync(cancellationToken);
+        var ids = visits.Select(v => v.Id).ToList();
+        var names = await db.Appointments.Where(a => ids.Contains(a.Id))
+            .Join(db.Users, a => a.PatientId, u => u.Id, (a, u) => new { a.Id, u.FullName })
+            .ToDictionaryAsync(a => a.Id, a => a.FullName, cancellationToken);
+
+        return TypedResults.Ok(visits.Select(v => new DoctorAppointmentResponse(v, names[v.Id])).ToList());
     }
 
     private static async Task<Results<Ok<AppointmentResponse>, NotFound>> GetAsync(
@@ -179,7 +204,8 @@ public static class AppointmentEndpoints
                     a.DoctorId, a.Doctor.NameEn, a.Doctor.NameAr,
                     a.ServiceId, a.Service!.NameEn, a.Service.NameAr,
                     a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas,
-                    a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault()),
+                    a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault(),
+                    a.SharesHealthRecord),
                 new PatientResponse(u.FullName, u.PhoneNumber!, u.Email!)))
             .ToPageAsync(request, cancellationToken));
     }

@@ -4,6 +4,10 @@ public class Doctor
 {
     public Guid Id { get; init; }
     public Guid ClinicId { get; init; }
+
+    /// <summary>The account the doctor signs in with. Clinics can list doctors who don't have one.</summary>
+    public Guid? UserId { get; set; }
+
     public required string NameEn { get; set; }
     public required string NameAr { get; set; }
     public Specialty Specialty { get; set; }

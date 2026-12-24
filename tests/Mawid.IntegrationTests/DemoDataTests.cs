@@ -19,7 +19,7 @@ public sealed class DemoDataTests(DatabaseFixture fixture) : IntegrationTest(fix
         await SeedAsync(Password);
 
         (await ReadAsync<PagedResponse<ClinicResponse>>(await GetAsync("/clinics"))).TotalCount.ShouldBe(3);
-        foreach (var (email, role) in new[] { ("admin", Roles.Admin), ("staff", Roles.ClinicStaff), ("patient", Roles.Patient) })
+        foreach (var (email, role) in new[] { ("admin", Roles.Admin), ("staff", Roles.ClinicStaff), ("doctor", Roles.Doctor), ("patient", Roles.Patient) })
         {
             var token = (await LoginAsync($"{email}@demo.example")).AccessToken;
             (await ReadAsync<UserResponse>(await GetAsync("/me", token))).Role.ShouldBe(role);

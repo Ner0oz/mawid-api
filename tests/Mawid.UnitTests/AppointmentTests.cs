@@ -29,6 +29,37 @@ public class AppointmentTests
     }
 
     [Fact]
+    public void Doctor_access_follows_the_patients_choice_and_the_visit()
+    {
+        var appointment = Book(fee: 0);
+        appointment.CanDoctorReadRecord.ShouldBeFalse();
+
+        appointment.TrySetSharing(true).ShouldBeTrue();
+        appointment.CanDoctorReadRecord.ShouldBeTrue();
+        appointment.CanDoctorPrescribe.ShouldBeFalse();
+
+        appointment.TryCheckIn();
+        appointment.CanDoctorPrescribe.ShouldBeTrue();
+        appointment.TrySetSharing(false).ShouldBeTrue();
+        appointment.CanDoctorReadRecord.ShouldBeFalse();
+        appointment.CanDoctorPrescribe.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Sharing_before_payment_gives_no_access_and_cancelling_ends_it()
+    {
+        var appointment = Book();
+        appointment.TrySetSharing(true).ShouldBeTrue();
+        appointment.CanDoctorReadRecord.ShouldBeFalse();
+
+        appointment.TryConfirm(Now).ShouldBeTrue();
+        appointment.CanDoctorReadRecord.ShouldBeTrue();
+        appointment.TryCancelByClinic();
+        appointment.CanDoctorReadRecord.ShouldBeFalse();
+        appointment.TrySetSharing(true).ShouldBeFalse();
+    }
+
+    [Fact]
     public void Hold_can_be_confirmed_until_it_expires()
     {
         Book().TryConfirm(Now.AddMinutes(10).AddTicks(-1)).ShouldBeTrue();

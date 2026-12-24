@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    app[Patient app or clinic staff] -->|HTTPS, JWT| api[Mawid.Api<br>endpoints, validation, auth]
+    app[Patients, doctors and clinic staff] -->|HTTPS, JWT| api[Mawid.Api<br>endpoints, validation, auth]
     api --> domain[Mawid.Domain<br>availability, appointment and refund rules]
     api --> infra[Mawid.Infrastructure<br>EF Core, payments, background jobs]
     infra --> domain
@@ -10,6 +10,8 @@ flowchart LR
     infra -->|look up and refund| moyasar[Moyasar test mode]
     app -->|card details| moyasar
     moyasar -->|webhook| api
+    api -->|1-minute visit pass| medlog[MedLog<br>medicines and readings]
+    app -->|15-minute patient pass| medlog
 ```
 
 - **Mawid.Domain** holds the rules and knows nothing about HTTP or the database. A test enforces that.
@@ -43,6 +45,30 @@ sequenceDiagram
     API-->>Patient: confirmed appointment
 ```
 
+## How a doctor opens a health record
+
+```mermaid
+sequenceDiagram
+    actor Patient
+    actor Doctor
+    participant Mawid
+    participant MedLog
+    Patient->>Mawid: share my record for this visit
+    Doctor->>Mawid: GET /appointments/{id}/health-record
+    Mawid->>Mawid: own visit? shared? not over?
+    Mawid->>MedLog: record, with a pass for this patient
+    MedLog-->>Mawid: medicines and readings
+    Mawid-->>Doctor: record
+    Doctor->>Mawid: POST /appointments/{id}/prescriptions
+    Mawid->>MedLog: prescribe
+    alt it may clash with a current medicine
+        MedLog-->>Mawid: warnings, nothing saved
+        Mawid-->>Doctor: 409 with the warnings
+        Doctor->>Mawid: send again and accept
+    end
+    MedLog->>MedLog: plan the doses
+```
+
 ## Appointment states
 
 ```mermaid
@@ -64,10 +90,11 @@ stateDiagram-v2
 - Money is a whole number of halalas.
 - Every error is a `ProblemDetails` response.
 - Data that belongs to someone else is `404`, never `403`, so its existence stays private.
-- Mawid stores a patient's name, phone and email, and nothing medical.
+- Mawid stores a patient's name, phone and email, and nothing medical. Health records pass through and are never saved or logged.
 
 ## Decisions
 
 1. [Prevent overlaps with a PostgreSQL exclusion constraint](adr/0001-exclusion-constraint.md)
 2. [Ask the gateway instead of trusting webhooks](adr/0002-verify-payments-with-the-gateway.md)
 3. [Issue our own JWTs](adr/0003-own-jwt-endpoints.md)
+4. [Keep health records in MedLog and decide access here](adr/0004-health-records-stay-in-medlog.md)
