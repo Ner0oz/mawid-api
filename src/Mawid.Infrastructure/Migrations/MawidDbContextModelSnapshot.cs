@@ -118,6 +118,10 @@ namespace Mawid.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("city");
 
+                    b.Property<DateTimeOffset?>("DemoExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("demo_expires_at_utc");
+
                     b.Property<string>("District")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -417,6 +421,10 @@ namespace Mawid.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("concurrency_stamp");
 
+                    b.Property<DateTimeOffset?>("DemoExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("demo_expires_at_utc");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
@@ -477,6 +485,10 @@ namespace Mawid.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("DemoExpiresAtUtc")
+                        .HasDatabaseName("ix_users_demo_expires_at_utc")
+                        .HasFilter("demo_expires_at_utc IS NOT NULL");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");

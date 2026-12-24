@@ -29,6 +29,7 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
         builder.UseSetting("Moyasar:WebhookSecret", WebhookSecret);
         builder.UseSetting("MedLog:BaseUrl", FakeMedLog.BaseUrl);
         builder.UseSetting("MedLog:SigningKey", FakeMedLog.SigningKey);
+        builder.UseSetting("Demo:Sessions", "true");
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", $"{authRequestsPerMinute}");
         builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
         builder.ConfigureTestServices(services =>

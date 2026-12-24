@@ -11,6 +11,9 @@ public class Clinic
     public double Longitude { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Set for a demo visitor's own clinic. It is left out of the search, and deleted after this.</summary>
+    public DateTimeOffset? DemoExpiresAtUtc { get; init; }
+
     public List<Doctor> Doctors { get; } = [];
 }
 

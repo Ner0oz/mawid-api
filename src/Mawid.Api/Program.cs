@@ -5,6 +5,7 @@ using Mawid.Api.Features.Appointments;
 using Mawid.Api.Features.Auth;
 using Mawid.Api.Features.Availability;
 using Mawid.Api.Features.Clinics;
+using Mawid.Api.Features.Demo;
 using Mawid.Api.Features.Doctors;
 using Mawid.Api.Features.HealthRecords;
 using Mawid.Api.Features.Payments;
@@ -42,6 +43,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+// The website from web/, when it has been built. The Dockerfile puts it in wwwroot.
+app.MapFallbackToFile("/", "index.html").ExcludeFromDescription();
 app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
@@ -57,6 +60,7 @@ api.MapAvailabilityEndpoints();
 api.MapAppointmentEndpoints();
 api.MapPaymentEndpoints();
 api.MapHealthRecordEndpoints();
+api.MapDemoEndpoints();
 
 await app.PrepareDatabaseAsync();
 await app.RunAsync();

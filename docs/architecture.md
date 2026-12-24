@@ -15,8 +15,9 @@ flowchart LR
 ```
 
 - **Mawid.Domain** holds the rules and knows nothing about HTTP or the database. A test enforces that.
-- **Mawid.Infrastructure** holds the database, the payment gateway and two jobs that run every minute: one expires unpaid holds, the other retries refunds.
+- **Mawid.Infrastructure** holds the database, the payment gateway and three jobs that run every minute: they expire unpaid holds, retry refunds and delete demo visitors after 24 hours.
 - **Mawid.Api** is grouped by feature. Each folder has its endpoints, request types and validation.
+- **web** is the React website. The Docker image builds it and the API serves it, so both share one address. A patient's browser also calls MedLog directly, with the patient pass.
 
 ## How a visit is booked
 

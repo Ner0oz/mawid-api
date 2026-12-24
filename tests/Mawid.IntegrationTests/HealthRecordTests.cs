@@ -190,6 +190,8 @@ public sealed class HealthRecordTests(DatabaseFixture fixture) : IntegrationTest
         var jwt = await ShouldBeForMedLogAsync(pass.AccessToken, "medlog", Clock.GetUtcNow());
         jwt.Subject.ShouldBe((await ReadAsync<UserResponse>(await GetAsync("/me", visit.Patient))).Id.ToString());
         jwt.TryGetClaim("doctor", out _).ShouldBeFalse();
+        jwt.TryGetClaim("demo_expires", out _).ShouldBeFalse();
+        pass.ApiUrl.ShouldBe(FakeMedLog.BaseUrl);
         (await GetAsync("/me", pass.AccessToken)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await PostAsync("/me/medlog-token", null, visit.Doctor)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }

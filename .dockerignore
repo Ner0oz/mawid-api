@@ -6,5 +6,7 @@
 .vscode
 TestResults
 tests
+**/node_modules
+web/dist
 **/appsettings.Development.json
 .env

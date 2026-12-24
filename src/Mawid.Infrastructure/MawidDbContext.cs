@@ -40,6 +40,7 @@ public class MawidDbContext(DbContextOptions<MawidDbContext> options)
         {
             user.ToTable("users");
             user.Property(u => u.FullName).HasMaxLength(200);
+            user.HasIndex(u => u.DemoExpiresAtUtc).HasFilter("demo_expires_at_utc IS NOT NULL");
         });
         builder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
