@@ -5,6 +5,9 @@ namespace Mawid.Api.Features.Doctors;
 
 public sealed record CreateDoctorRequest(string NameEn, string NameAr, Specialty? Specialty);
 
+/// <param name="Email">An account that already exists. It becomes a doctor account.</param>
+public sealed record LinkDoctorAccountRequest(string Email);
+
 public sealed record CreateServiceRequest(string NameEn, string NameAr, int DurationMinutes, int? FeeHalalas);
 
 /// <summary>One shift in Riyadh time. Send two for a day with a break.</summary>
@@ -24,6 +27,11 @@ public sealed class CreateDoctorRequestValidator : AbstractValidator<CreateDocto
         RuleFor(r => r.NameAr).NotEmpty().MaximumLength(200);
         RuleFor(r => r.Specialty).NotNull().IsInEnum();
     }
+}
+
+public sealed class LinkDoctorAccountRequestValidator : AbstractValidator<LinkDoctorAccountRequest>
+{
+    public LinkDoctorAccountRequestValidator() => RuleFor(r => r.Email).NotEmpty().EmailAddress().MaximumLength(254);
 }
 
 public sealed class CreateServiceRequestValidator : AbstractValidator<CreateServiceRequest>

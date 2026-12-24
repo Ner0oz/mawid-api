@@ -11,4 +11,5 @@
 - Free start times for a service on a date
 - Booking with a 10-minute hold, overlap protection in the database, cancelling, and the clinic's day view
 - Fee payments and refunds through Moyasar in test mode
+- Doctor accounts, health records shared by the patient for each visit, and prescriptions, through MedLog
 - Demo data, and the whole system from one `docker compose up`

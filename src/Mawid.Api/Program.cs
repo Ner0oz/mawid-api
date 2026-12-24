@@ -6,6 +6,7 @@ using Mawid.Api.Features.Auth;
 using Mawid.Api.Features.Availability;
 using Mawid.Api.Features.Clinics;
 using Mawid.Api.Features.Doctors;
+using Mawid.Api.Features.HealthRecords;
 using Mawid.Api.Features.Payments;
 using Mawid.Infrastructure;
 using Scalar.AspNetCore;
@@ -26,6 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton);
 builder.Services.AddInfrastructure();
 builder.Services.AddAuth();
+builder.Services.AddHealthRecords();
 builder.Services.AddScoped<AvailabilityService>();
 builder.Services.AddScoped<BookingService>();
 
@@ -54,6 +56,7 @@ api.MapDoctorEndpoints();
 api.MapAvailabilityEndpoints();
 api.MapAppointmentEndpoints();
 api.MapPaymentEndpoints();
+api.MapHealthRecordEndpoints();
 
 await app.PrepareDatabaseAsync();
 await app.RunAsync();

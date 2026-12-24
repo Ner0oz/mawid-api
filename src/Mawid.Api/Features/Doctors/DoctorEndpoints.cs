@@ -3,7 +3,9 @@ using Mawid.Api.Common;
 using Mawid.Api.Features.Clinics;
 using Mawid.Domain;
 using Mawid.Infrastructure;
+using Mawid.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Mawid.Api.Features.Doctors;
@@ -32,7 +34,53 @@ public static class DoctorEndpoints
         staff.MapPost("/doctors/{id:guid}/time-off", CreateTimeOffAsync)
             .Validate<CreateTimeOffRequest>()
             .WithSummary("Block a period, such as leave or a conference");
+
+        // Admin only: it changes what someone else's account can do.
+        routes.MapPut("/doctors/{id:guid}/account", LinkAccountAsync)
+            .Validate<LinkDoctorAccountRequest>()
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin))
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithTags("Doctors")
+            .WithSummary("Let a doctor sign in with an existing account");
     }
+
+    private static async Task<Results<NoContent, NotFound, ValidationProblem>> LinkAccountAsync(
+        Guid id, LinkDoctorAccountRequest request, MawidDbContext db, UserManager<AppUser> users, CancellationToken cancellationToken)
+    {
+        var doctor = await db.Doctors.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+        if (doctor is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var user = await users.FindByEmailAsync(request.Email);
+        if (user is null)
+        {
+            return EmailError("No account uses this email. Its owner must register first.");
+        }
+
+        var role = (await users.GetRolesAsync(user)).Single();
+        if (role is not (Roles.Patient or Roles.Doctor))
+        {
+            return EmailError("A staff or admin account can't be a doctor's account.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        doctor.UserId = user.Id;
+        await db.SaveChangesAsync(cancellationToken);
+        if (role != Roles.Doctor)
+        {
+            // An account has one role. The new one takes effect at the next login or token refresh.
+            (await users.RemoveFromRoleAsync(user, role)).ThrowIfFailed();
+            (await users.AddToRoleAsync(user, Roles.Doctor)).ThrowIfFailed();
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static ValidationProblem EmailError(string message) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]> { [nameof(LinkDoctorAccountRequest.Email)] = [message] });
 
     private static async Task<Results<Created<DoctorResponse>, NotFound>> CreateDoctorAsync(
         Guid clinicId, CreateDoctorRequest request, ClaimsPrincipal principal, MawidDbContext db, CancellationToken cancellationToken)

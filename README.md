@@ -7,7 +7,8 @@ Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET C
 - **No double bookings.** The database itself refuses overlapping visits. A test sends 20 overlapping requests at once, and exactly one succeeds.
 - **Payments that survive real life.** Late, repeated, wrong or cancelled payments are refunded, and refunds are retried when the gateway is down. Test mode only.
 - **Tested against the real thing.** Integration tests make HTTP calls to the running API with a real PostgreSQL in Docker.
-- **Little personal data.** Name, phone and email. Nothing medical.
+- **Health records only with consent.** For each visit, the patient chooses whether the doctor can see their [MedLog](https://github.com/Ner0oz/Medlog) record. Access ends with the visit.
+- **Little personal data.** Name, phone and email. Medical data stays in MedLog.
 
 ## Run it
 
@@ -23,9 +24,20 @@ Then open http://localhost:8080/scalar for the API docs. The demo data has three
 | --- | --- |
 | `patient@demo.example` | Patient |
 | `staff@demo.example` | Staff of Olaya Family Clinic |
+| `doctor@demo.example` | Dr Huda Salem at Olaya Family Clinic |
 | `admin@demo.example` | Admin |
 
 [Mawid.http](src/Mawid.Api/Mawid.http) books a visit step by step in Visual Studio. `docker compose down -v` removes everything.
+
+### With MedLog
+
+This also starts [MedLog](https://github.com/Ner0oz/Medlog), so the demo patient has medicines and readings that the doctor can open:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
+```
+
+If you ran Mawid before this was added, run `docker compose down -v` first to get the new demo accounts. It deletes the local database.
 
 ## How it works
 
@@ -34,6 +46,7 @@ Then open http://localhost:8080/scalar for the API docs. The demo data has three
 - [Prevent overlaps with a PostgreSQL exclusion constraint](docs/adr/0001-exclusion-constraint.md)
 - [Ask the gateway instead of trusting webhooks](docs/adr/0002-verify-payments-with-the-gateway.md)
 - [Issue our own JWTs](docs/adr/0003-own-jwt-endpoints.md)
+- [Keep health records in MedLog and decide access here](docs/adr/0004-health-records-stay-in-medlog.md)
 
 | Project | Contents |
 | --- | --- |
@@ -53,13 +66,16 @@ All routes start with `/api/v1`.
 | `GET /me` | Signed in |
 | `GET /clinics?city=&specialty=`, `GET /clinics/{id}` | Anyone |
 | `GET /doctors/{id}/availability?serviceId=&date=` | Anyone |
-| `POST /clinics` | Admin |
+| `POST /clinics`, `PUT /doctors/{id}/account` | Admin |
 | `PUT /clinics/{id}`, `POST /clinics/{id}/doctors` | Staff of the clinic |
 | `POST /doctors/{id}/services`, `PUT /doctors/{id}/working-hours`, `POST /doctors/{id}/time-off` | Staff of the clinic |
 | `GET /clinics/{id}/appointments?date=&doctorId=` | Staff of the clinic |
 | `POST /appointments`, `GET /appointments/mine` | Patient |
-| `GET /appointments/{id}`, `POST /appointments/{id}/cancel` | The patient, or staff of the clinic |
-| `POST /appointments/{id}/status` | Staff of the clinic |
+| `GET /appointments/{id}`, `POST /appointments/{id}/cancel` | The patient or staff of the clinic. The doctor can only read it |
+| `POST /appointments/{id}/status` | Staff of the clinic, or the visit's doctor |
+| `GET /appointments/assigned?date=` | Doctor |
+| `POST /me/medlog-token`, `PUT /appointments/{id}/record-sharing` | Patient |
+| `GET /appointments/{id}/health-record`, `POST /appointments/{id}/prescriptions` | The visit's doctor, while the patient shares |
 | `POST /appointments/{id}/payments`, `POST /payments/{id}/verify` | Patient |
 | `POST /webhooks/moyasar` | Moyasar |
 

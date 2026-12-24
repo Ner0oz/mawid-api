@@ -14,6 +14,8 @@ public sealed record MyAppointmentsRequest(int? Page, int? PageSize) : IPagedReq
 
 public sealed record ClinicAppointmentsRequest(DateOnly Date, Guid? DoctorId, int? Page, int? PageSize) : IPagedRequest;
 
+public sealed record DoctorDayRequest(DateOnly Date);
+
 public sealed record PatientResponse(string FullName, string PhoneNumber, string Email);
 
 public sealed record AppointmentResponse(
@@ -32,7 +34,8 @@ public sealed record AppointmentResponse(
     AppointmentStatus Status,
     DateTimeOffset? HoldExpiresAtUtc,
     int FeeHalalas,
-    PaymentStatus? PaymentStatus)
+    PaymentStatus? PaymentStatus,
+    bool SharesHealthRecord)
 {
     public static readonly Expression<Func<Appointment, AppointmentResponse>> FromAppointment = a => new AppointmentResponse(
         a.Id, a.Doctor!.ClinicId, a.Doctor.Clinic!.NameEn, a.Doctor.Clinic.NameAr,
@@ -40,11 +43,15 @@ public sealed record AppointmentResponse(
         a.ServiceId, a.Service!.NameEn, a.Service.NameAr,
         a.StartsAtUtc, a.EndsAtUtc, a.Status, a.HoldExpiresAtUtc, a.FeeHalalas,
         // Later rows only record money that was sent straight back.
-        a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault());
+        a.Payments.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id).Select(p => (PaymentStatus?)p.Status).FirstOrDefault(),
+        a.SharesHealthRecord);
 }
 
 /// <summary>What clinic staff see: the appointment and how to reach the patient.</summary>
 public sealed record ClinicAppointmentResponse(AppointmentResponse Appointment, PatientResponse Patient);
+
+/// <summary>What the doctor sees in the day's list. Contact details stay with the clinic staff.</summary>
+public sealed record DoctorAppointmentResponse(AppointmentResponse Appointment, string PatientName);
 
 public sealed class BookAppointmentRequestValidator : AbstractValidator<BookAppointmentRequest>
 {

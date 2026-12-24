@@ -1,3 +1,4 @@
+using Mawid.Api.Features.HealthRecords;
 using Mawid.Infrastructure.Jobs;
 using Mawid.Infrastructure.Payments;
 using Microsoft.AspNetCore.Hosting;
@@ -16,6 +17,8 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
 
     public FakePaymentGateway Gateway { get; } = new();
 
+    public FakeMedLog MedLog { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -24,6 +27,8 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
         builder.UseSetting("Moyasar:PublishableKey", "pk_test_fake");
         builder.UseSetting("Moyasar:SecretKey", "sk_test_fake");
         builder.UseSetting("Moyasar:WebhookSecret", WebhookSecret);
+        builder.UseSetting("MedLog:BaseUrl", FakeMedLog.BaseUrl);
+        builder.UseSetting("MedLog:SigningKey", FakeMedLog.SigningKey);
         builder.UseSetting("RateLimiting:AuthRequestsPerMinute", $"{authRequestsPerMinute}");
         builder.UseSetting("Proxy:ClientIpHeader", clientIpHeader);
         builder.ConfigureTestServices(services =>
@@ -36,6 +41,7 @@ public sealed class ApiFactory(string connectionString, int authRequestsPerMinut
             }
 
             services.AddSingleton<IPaymentGateway>(Gateway);
+            services.AddHttpClient<MedLogClient>().ConfigurePrimaryHttpMessageHandler(() => MedLog).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
     }
 }
