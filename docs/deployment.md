@@ -9,8 +9,8 @@ Mawid with its website, and [MedLog](https://github.com/Ner0oz/Medlog), run on R
 ### 1. Neon
 
 1. Sign up at [neon.com](https://neon.com). Stay on the free plan.
-2. Create two projects with **PostgreSQL 17**, called `mawid` and `medlog`, in the Frankfurt region if it is offered.
-3. In each project, open **Connect**, turn connection pooling **off**, and choose the **.NET** format. That is the connection string.
+2. Create two projects with **PostgreSQL 17 or 18**, called `mawid` and `medlog`, in the Frankfurt region if it is offered.
+3. In each project, open **Connect**, turn connection pooling **off**, and choose the **.NET** format. That is the connection string. It starts with `Host=` and ends with a `;`.
 
 ### 2. Render
 
@@ -26,6 +26,17 @@ Mawid with its website, and [MedLog](https://github.com/Ner0oz/Medlog), run on R
 4. Apply. When both services are live, open the address of `mawid`.
 
 The connection strings are passwords. Never put them in a file, an issue or a chat.
+
+## If a deploy fails
+
+Open the failed deploy and look for "Unhandled exception" in its log.
+
+| Message | Fix |
+| --- | --- |
+| `Format of the initialization string does not conform to specification` | The connection string has something extra before `Host=` or after the last `;`. Correct it under **Environment**, then save and deploy. |
+| `Connection string 'Mawid' is not configured` | Render only asks for the connection strings the first time a Blueprint runs. If that run stopped halfway, add `ConnectionStrings__Mawid` under **Environment** yourself. |
+
+When `mawid-medlog` fails, Render cancels `mawid` too. Fix the first one, then use **Manual sync** on the Blueprint.
 
 ## Free plan limits
 
