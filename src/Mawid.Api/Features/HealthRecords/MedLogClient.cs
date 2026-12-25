@@ -37,6 +37,25 @@ public sealed class MedLogClient
         return await ReadAsync<PrescribeResponse>(response, cancellationToken);
     }
 
+    /// <summary>
+    /// Whether MedLog answers. On a free host it sleeps when idle and takes about a minute to wake,
+    /// and asking is also what wakes it.
+    /// </summary>
+    public async Task<bool> IsAwakeAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            using var response = await _http.GetAsync(new Uri("/health", UriKind.Relative), timeout.Token);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception e) when (e is HttpRequestException || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return false;
+        }
+    }
+
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method, string path, object? body, string visitToken, CancellationToken cancellationToken)
     {

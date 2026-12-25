@@ -12,6 +12,7 @@ const text = {
   tryDoctor: ['Try as doctor', 'جرّب كطبيبة'],
   noSignup: ['No sign-up. You get a private demo that is deleted after 24 hours.', 'بدون تسجيل. تحصل على تجربة خاصة بك تُحذف بعد 24 ساعة.'],
   starting: ['Setting up your demo…', 'نجهّز تجربتك…'],
+  waking: ['Waking up the servers. They sleep when nobody is visiting, so this can take a minute or two.', 'نوقظ الخوادم. تنام عند عدم وجود زوار، فقد يستغرق ذلك دقيقة أو دقيقتين.'],
   pillbox: ['A weekly pill box with one lid open', 'علبة أدوية أسبوعية أحد أغطيتها مفتوح'],
   systems: ['Two systems, one visit', 'نظامان وزيارة واحدة'],
   mawidIs: ['Handles the appointment: free times, booking, check-in, and who may see what.', 'يدير الموعد: الأوقات المتاحة والحجز وتسجيل الوصول ومن يحق له الاطلاع.'],

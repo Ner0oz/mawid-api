@@ -35,6 +35,11 @@ public sealed class FakeMedLog : HttpMessageHandler
             throw new HttpRequestException("MedLog is down.");
         }
 
+        if (request.RequestUri!.AbsolutePath == "/health")
+        {
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+
         _requests.Enqueue(($"{request.Method} {request.RequestUri}", request.Headers.Authorization!.Parameter!));
         if (request.Method == HttpMethod.Get)
         {

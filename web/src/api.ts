@@ -76,7 +76,25 @@ async function send<T>(url: string, method: string, body?: unknown, token?: stri
   throw new ApiError(response.status, String(message), problem);
 }
 
+// Asking also wakes MedLog, so the first check starts when the page opens and everyone shares it.
+let awake: Promise<void> | null = null;
+
+export function wakeUp(): Promise<void> {
+  return (awake ??= (async () => {
+    // About three minutes. After that the visitor sees the usual message with a way to try again.
+    for (let attempt = 0; attempt < 45; attempt++) {
+      try {
+        if ((await send<{ ready: boolean }>('/api/v1/demo/status', 'GET')).ready) return;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+    }
+  })());
+}
+
 export async function startSession(): Promise<Session> {
+  await wakeUp();
   const session = await send<Session>('/api/v1/demo/sessions', 'POST');
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   medlogPass = null;

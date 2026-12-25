@@ -66,6 +66,16 @@ public sealed class DemoSessionTests(DatabaseFixture fixture) : IntegrationTest(
     }
 
     [Fact]
+    public async Task Status_tells_the_website_when_MedLog_is_awake()
+    {
+        Fixture.Factory.MedLog.IsDown = true;
+        (await ReadAsync<DemoStatusResponse>(await GetAsync("/demo/status"))).Ready.ShouldBeFalse();
+
+        Fixture.Factory.MedLog.IsDown = false;
+        (await ReadAsync<DemoStatusResponse>(await GetAsync("/demo/status"))).Ready.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Sessions_are_off_unless_configured()
     {
         await using var factory = Fixture.Factory.WithWebHostBuilder(b => b.UseSetting("Demo:Sessions", "false"));

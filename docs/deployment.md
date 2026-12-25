@@ -1,40 +1,41 @@
 # Deployment
 
-The API runs on Render and the database on Neon, both on free plans. After CI passes on `main`, `.github/workflows/deploy.yml` applies the migrations, starts a deploy on Render, and waits until `/version` reports the new commit and `/health` succeeds.
+Mawid with its website, and [MedLog](https://github.com/Ner0oz/Medlog), run on Render. Their databases are on Neon. Everything is on free plans.
 
-The deploy job is skipped until the `API_URL` variable in step 3 exists.
+`render.yaml` describes both services. After a merge to `main`, Render waits for the CI checks to pass and then deploys. The new version updates its database when it starts. If it can't start, the old one keeps running.
 
-## First-time setup
+## Setup
 
 ### 1. Neon
 
-1. Create a project with **PostgreSQL 17**, in the Frankfurt region if it is offered, so it is close to the API.
-2. Open **Connect** and copy the connection string in **.NET** format. Turn connection pooling off, because migrations need a direct connection.
+1. Sign up at [neon.com](https://neon.com). Stay on the free plan.
+2. Create two projects with **PostgreSQL 17**, called `mawid` and `medlog`, in the Frankfurt region if it is offered.
+3. In each project, open **Connect**, turn connection pooling **off**, and choose the **.NET** format. That is the connection string.
 
 ### 2. Render
 
-1. Choose **New > Blueprint** and pick this repository. Render reads `render.yaml`.
-2. When asked for `ConnectionStrings__Mawid`, paste the Neon connection string. Render generates the token signing key itself.
-3. When the service exists, copy its address (`https://....onrender.com`) and, under **Settings > Deploy**, its deploy hook URL.
+1. Sign up at [render.com](https://render.com) with GitHub. Don't add a payment method: without one, Render pauses free services at the limits instead of charging.
+2. Choose **New > Blueprint** and pick `mawid-api`. If Render asks which repositories it may use, allow `mawid-api` and `Medlog`.
+3. Paste the two connection strings when asked:
 
-### 3. GitHub
+   | Name | Value |
+   | --- | --- |
+   | `ConnectionStrings__Mawid` | From the `mawid` project |
+   | `ConnectionStrings__Default` | From the `medlog` project |
 
-In the repository, open **Settings > Secrets and variables > Actions** and add:
+4. Apply. When both services are live, open the address of `mawid`.
 
-| Kind | Name | Value |
-| --- | --- | --- |
-| Secret | `DATABASE_CONNECTION_STRING` | The Neon connection string |
-| Secret | `RENDER_DEPLOY_HOOK_URL` | The deploy hook URL |
-| Variable | `API_URL` | The service's address, with no `/` at the end |
+The connection strings are passwords. Never put them in a file, an issue or a chat.
 
-Add `API_URL` last, because it switches deployment on. The next merge to `main` deploys.
+## Free plan limits
 
-The connection string and the deploy hook URL are secrets. Never put them in a file, an issue or a chat.
+- A service sleeps after 15 minutes without visitors and takes about a minute to wake. The website wakes MedLog as soon as it opens, and tells the visitor why they are waiting.
+- Both services share 750 hours a month, and only use them while awake. If they run out, Render pauses them until the next month.
 
 ## Rolling back
 
 Revert the pull request and merge the revert. Migrations are not undone, so a change that removes or renames a column needs two releases: first stop using the column, then remove it.
 
-## Demo data on the live API
+## Demo accounts
 
-After the first successful deploy, set `Demo__Seed` to `true` under **Environment** on Render to add three made-up clinics. No accounts are created unless `Demo__Password` is also set. Leave that one out on a public address: it would create an admin account with that password.
+Never set `Demo__Password` on a public address. It would create accounts, in Mawid even an admin, with that password. The website doesn't need it: every visitor gets private accounts without passwords.

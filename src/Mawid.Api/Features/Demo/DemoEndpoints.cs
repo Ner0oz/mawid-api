@@ -1,15 +1,20 @@
 using Mawid.Api.Common;
 using Mawid.Api.Features.Auth;
+using Mawid.Api.Features.HealthRecords;
 using Mawid.Domain;
 using Mawid.Infrastructure;
 using Mawid.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Mawid.Api.Features.Demo;
 
 public sealed record DemoSessionResponse(Guid ClinicId, TokenResponse Patient, TokenResponse Doctor, DateTimeOffset ExpiresAtUtc);
+
+/// <param name="Ready">False while MedLog wakes up. Ask again in a few seconds.</param>
+public sealed record DemoStatusResponse(bool Ready);
 
 /// <summary>
 /// Lets a visitor try both sides without signing up. Each gets their own patient, doctor and clinic,
@@ -21,7 +26,13 @@ public static class DemoEndpoints
 
     private const int MaximumSessions = 500;
 
-    public static void MapDemoEndpoints(this IEndpointRouteBuilder routes) =>
+    public static void MapDemoEndpoints(this IEndpointRouteBuilder routes)
+    {
+        routes.MapGet("/demo/status", GetStatusAsync)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithTags("Demo")
+            .WithSummary("Check whether MedLog is awake, and wake it if not");
+
         routes.MapPost("/demo/sessions", CreateAsync)
             .RequireRateLimiting(AuthSetup.RateLimitPolicy)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -29,6 +40,14 @@ public static class DemoEndpoints
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithTags("Demo")
             .WithSummary("Start a private demo that lasts 24 hours");
+    }
+
+    private static async Task<Results<Ok<DemoStatusResponse>, NotFound>> GetStatusAsync(
+        IConfiguration configuration, IOptions<MedLogOptions> options, MedLogClient medLog, CancellationToken cancellationToken) =>
+        configuration.GetValue<bool>("Demo:Sessions")
+            // Without MedLog there is nothing to wait for.
+            ? TypedResults.Ok(new DemoStatusResponse(!options.Value.IsConfigured || await medLog.IsAwakeAsync(cancellationToken)))
+            : TypedResults.NotFound();
 
     private static async Task<Results<Ok<DemoSessionResponse>, NotFound, ProblemHttpResult>> CreateAsync(
         IConfiguration configuration, MawidDbContext db, UserManager<AppUser> users, TokenService tokens, TimeProvider clock,

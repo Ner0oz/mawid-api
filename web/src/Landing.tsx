@@ -1,4 +1,5 @@
 import type { Role } from './api';
+import { useEffect, useState } from 'react';
 import { useText } from './i18n';
 import { Problem } from './ui';
 
@@ -6,6 +7,13 @@ const GITHUB = 'https://github.com/Ner0oz';
 
 export function Landing({ onTry, busy, error }: { onTry: (role: Role) => void; busy: boolean; error: string | null }) {
   const { t } = useText();
+  // Starting is quick once both servers are awake, so a longer wait gets an explanation.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [busy]);
   return (
     <main className="landing">
       <section className="hero">
@@ -16,7 +24,7 @@ export function Landing({ onTry, busy, error }: { onTry: (role: Role) => void; b
             <button className="main" disabled={busy} onClick={() => onTry('patient')}>{t('tryPatient')}</button>
             <button className="other" disabled={busy} onClick={() => onTry('doctor')}>{t('tryDoctor')}</button>
           </div>
-          <p className="small" role="status">{busy ? t('starting') : t('noSignup')}</p>
+          <p className="small" role="status">{t(!busy ? 'noSignup' : slow ? 'waking' : 'starting')}</p>
           <Problem>{error}</Problem>
         </div>
         <PillBox />

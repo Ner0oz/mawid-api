@@ -48,7 +48,7 @@ app.MapFallbackToFile("/", "index.html").ExcludeFromDescription();
 app.MapOpenApi();
 app.MapScalarApiReference();
 app.MapHealthChecks("/health");
-// Lets the deploy workflow see when the new version is live. Render sets the variable.
+// Shows which commit is live. Render sets the variable.
 app.MapGet("/version", (IConfiguration configuration) => new { Commit = configuration["RENDER_GIT_COMMIT"] ?? "local" })
     .ExcludeFromDescription();
 
