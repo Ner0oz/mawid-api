@@ -1,13 +1,15 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
+# Sets up Mawid with its website, and MedLog. docs/deployment.md has the steps.
+# Render asks for the two connection strings and generates every key itself.
 services:
   - type: web
-    name: mawid-api
+    name: mawid
     runtime: docker
     plan: free
     region: frankfurt
     branch: main
-    # Only .github/workflows/deploy.yml deploys, after CI passes and migrations are applied.
-    autoDeployTrigger: "off"
+    # Untested code never goes live, and a version that can't start never replaces the running one.
+    autoDeployTrigger: checksPass
     healthCheckPath: /health
     envVars:
       - key: PORT
@@ -16,13 +18,48 @@ services:
         sync: false
       - key: Jwt__SigningKey
         generateValue: true
+      - key: Database__MigrateOnStart
+        value: "true"
+      - key: Demo__Sessions
+        value: "true"
       # Requests arrive through Cloudflare, which sets this header itself.
       - key: Proxy__ClientIpHeader
         value: CF-Connecting-IP
-      # Test keys from Moyasar. Leave them empty to run without payments.
-      - key: Moyasar__PublishableKey
+      - key: MedLog__BaseUrl
+        fromService:
+          type: web
+          name: mawid-medlog
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: MedLog__SigningKey
+        fromService:
+          type: web
+          name: mawid-medlog
+          envVarKey: Mawid__SigningKey
+
+  - type: web
+    name: mawid-medlog
+    runtime: docker
+    repo: https://github.com/Ner0oz/Medlog
+    branch: main
+    rootDir: Medlog-API
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: ConnectionStrings__Default
         sync: false
-      - key: Moyasar__SecretKey
-        sync: false
-      - key: Moyasar__WebhookSecret
-        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Mawid__SigningKey
+        generateValue: true
+      - key: Database__MigrateOnStart
+        value: "true"
+      # The sample drug interactions. Without Demo__Password it creates no accounts.
+      - key: Demo__Seed
+        value: "true"
+      # Visitors only come from Mawid's website.
+      - key: Accounts__Enabled
+        value: "false"

@@ -2,7 +2,7 @@ import '@fontsource-variable/readex-pro';
 import './styles.css';
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ApiError, loadSession, startSession, type Role } from './api';
+import { ApiError, loadSession, startSession, wakeUp, type Role } from './api';
 import { Doctor } from './Doctor';
 import { createTranslator, LanguageContext, type Lang } from './i18n';
 import { Landing } from './Landing';
@@ -35,6 +35,8 @@ function App() {
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
   }, []);
+
+  useEffect(() => void wakeUp(), []);
 
   useEffect(() => {
     sessionEnded.notify = () => { setError(t('ended')); location.hash = '#/'; };

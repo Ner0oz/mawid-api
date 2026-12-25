@@ -82,7 +82,7 @@ All routes start with `/api/v1`.
 | `GET /appointments/{id}/health-record`, `POST /appointments/{id}/prescriptions` | The visit's doctor, while the patient shares |
 | `POST /appointments/{id}/payments`, `POST /payments/{id}/verify` | Patient |
 | `POST /webhooks/moyasar` | Moyasar |
-| `POST /demo/sessions` | Anyone, when `Demo:Sessions` is on |
+| `GET /demo/status`, `POST /demo/sessions` | Anyone, when `Demo:Sessions` is on |
 
 Register and login share a limit of 5 requests a minute per IP address. Send an `Idempotency-Key` header with a booking to make retries safe. [docs/payments.md](docs/payments.md) explains payments and how to try them.
 
@@ -134,6 +134,6 @@ WHERE user_id = (SELECT id FROM users WHERE email = 'you@example.com');
 
 ## CI and deployment
 
-Every pull request is checked for formatting, built with warnings as errors, tested with coverage, and built as a Docker image. After a merge, once CI passes on `main`, the deploy workflow applies the migrations, deploys to Render, and waits until the new version is live and healthy. [docs/deployment.md](docs/deployment.md) has the setup.
+Every pull request is checked for formatting, built with warnings as errors, tested with coverage, and built as a Docker image. After a merge, once the checks pass on `main`, Render deploys the new version, which updates its database when it starts. [docs/deployment.md](docs/deployment.md) has the setup.
 
-The free plan sleeps when idle, so the first request after a while takes about a minute.
+The free plan sleeps when idle, so the first visit after a while takes a minute or two.
