@@ -4,6 +4,7 @@ import { useText } from './i18n';
 import { Problem } from './ui';
 
 const GITHUB = 'https://github.com/Ner0oz';
+const PHONE_APP = 'https://mawid-medlog-app.onrender.com';
 
 export function Landing({ onTry, busy, error }: { onTry: (role: Role) => void; busy: boolean; error: string | null }) {
   const { t } = useText();
@@ -33,7 +34,7 @@ export function Landing({ onTry, busy, error }: { onTry: (role: Role) => void; b
         <h2>{t('systems')}</h2>
         <div className="pair">
           <div><h3>Mawid <span lang="ar">موعد</span></h3><p>{t('mawidIs')}</p><a href={`${GITHUB}/mawid-api`}>{t('code')}</a></div>
-          <div><h3>MedLog</h3><p>{t('medlogIs')}</p><a href={`${GITHUB}/Medlog`}>{t('code')}</a></div>
+          <div><h3>MedLog</h3><p>{t('medlogIs')}</p><p><a href={PHONE_APP}>{t('phoneApp')}</a></p><a href={`${GITHUB}/Medlog`}>{t('code')}</a></div>
         </div>
       </section>
       <section className="band tryout">

@@ -17,6 +17,7 @@ const text = {
   systems: ['Two systems, one visit', 'نظامان وزيارة واحدة'],
   mawidIs: ['Handles the appointment: free times, booking, check-in, and who may see what.', 'يدير الموعد: الأوقات المتاحة والحجز وتسجيل الوصول ومن يحق له الاطلاع.'],
   medlogIs: ['Keeps the health record: medicines, daily doses, blood pressure and glucose.', 'يحفظ السجل الصحي: الأدوية والجرعات اليومية وضغط الدم والسكر.'],
+  phoneApp: ['Try the phone app (in Arabic)', 'جرّب تطبيق الهاتف'],
   code: ['Code on GitHub', 'الشيفرة على GitHub'],
   worth: ['Worth trying', 'جرّب هذا'],
   worth1: ['Stop sharing as the patient, then open the visit as the doctor. The record is closed at once.', 'أوقف المشاركة كمريضة ثم افتح الزيارة كطبيبة. يُغلق السجل فوراً.'],
