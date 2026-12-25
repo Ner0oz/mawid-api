@@ -1,5 +1,5 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
-# Sets up Mawid with its website, and MedLog. docs/deployment.md has the steps.
+# Sets up Mawid with its website, MedLog, and MedLog's phone app in a browser. docs/deployment.md has the steps.
 # Render asks for the two connection strings and generates every key itself.
 services:
   - type: web
@@ -60,6 +60,48 @@ services:
       # The sample drug interactions. Without Demo__Password it creates no accounts.
       - key: Demo__Seed
         value: "true"
-      # Visitors only come from Mawid's website.
+      # Private demos for visitors of the phone app's online version.
+      - key: Demo__Sessions
+        value: "true"
+      - key: Proxy__ClientIpHeader
+        value: CF-Connecting-IP
+      # Everyone else comes from Mawid's website.
       - key: Accounts__Enabled
         value: "false"
+
+  # MedLog's phone app in a browser. Static sites are free and never sleep.
+  - type: web
+    name: mawid-medlog-app
+    runtime: static
+    repo: https://github.com/Ner0oz/Medlog
+    branch: main
+    rootDir: Medlog
+    buildCommand: npm ci && npx expo export --platform web --output-dir dist
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: EXPO_PUBLIC_DEMO
+        value: "true"
+      - key: EXPO_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: mawid-medlog
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      # The app opens its own pages. Real files are served first.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # On a computer the page shows itself inside a phone, and no other site may frame it.
+      - path: /*
+        name: Content-Security-Policy
+        value: frame-ancestors 'self'
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /_expo/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
