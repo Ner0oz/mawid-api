@@ -20,7 +20,7 @@ COPY src/ src/
 COPY --from=web /web/dist/ src/Mawid.Api/wwwroot/
 RUN dotnet publish src/Mawid.Api --configuration Release --no-restore --output /app
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app .
 USER $APP_UID
