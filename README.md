@@ -31,9 +31,10 @@ Then open http://localhost:8080/scalar for the API docs. The demo data has three
 
 ### The website, with MedLog
 
-This also starts [MedLog](https://github.com/Ner0oz/Medlog). Open http://localhost:8080 and choose **Try as patient** or **Try as doctor**:
+This also starts [MedLog](https://github.com/Ner0oz/Medlog), from a copy next to this folder. Open http://localhost:8080 and choose **Try as patient** or **Try as doctor**:
 
 ```sh
+git clone https://github.com/Ner0oz/Medlog.git ../Medlog
 docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
 ```
 

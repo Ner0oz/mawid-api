@@ -1,7 +1,7 @@
 # Runs Mawid together with MedLog (https://github.com/Ner0oz/Medlog), with matching demo data.
 #   docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
 # For your own computer only: the passwords and keys below are public.
-# To use a local copy of MedLog, set MEDLOG_SOURCE to its Medlog-API folder.
+# Clone MedLog next to this repository first, or set MEDLOG_SOURCE to its Medlog-API folder.
 services:
   api:
     environment:
@@ -24,7 +24,7 @@ services:
       retries: 10
 
   medlog-api:
-    build: ${MEDLOG_SOURCE:-https://github.com/Ner0oz/Medlog.git#main:Medlog-API}
+    build: ${MEDLOG_SOURCE:-../Medlog/Medlog-API}
     depends_on:
       medlog-postgres:
         condition: service_healthy
