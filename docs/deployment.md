@@ -2,7 +2,7 @@
 
 Mawid with its website, and [MedLog](https://github.com/Ner0oz/Medlog), run on Render. Their databases are on Neon. Everything is on free plans.
 
-`render.yaml` describes both services. After a merge to `main`, Render waits for the CI checks to pass and then deploys. The new version updates its database when it starts. If it can't start, the old one keeps running.
+`render.yaml` describes both services, and a static site with MedLog's phone app in a browser. After a merge to `main`, Render waits for the CI checks to pass and then deploys. The new version updates its database when it starts. If it can't start, the old one keeps running.
 
 ## Setup
 
@@ -23,7 +23,7 @@ Mawid with its website, and [MedLog](https://github.com/Ner0oz/Medlog), run on R
    | `ConnectionStrings__Mawid` | From the `mawid` project |
    | `ConnectionStrings__Default` | From the `medlog` project |
 
-4. Apply. When both services are live, open the address of `mawid`.
+4. Apply. When both services are live, open the address of `mawid`. MedLog's phone app is at the address of `mawid-medlog-app`.
 
 The connection strings are passwords. Never put them in a file, an issue or a chat.
 
@@ -41,7 +41,8 @@ When `mawid-medlog` fails, Render cancels `mawid` too. Fix the first one, then u
 ## Free plan limits
 
 - A service sleeps after 15 minutes without visitors and takes about a minute to wake. The website wakes MedLog as soon as it opens, and tells the visitor why they are waiting.
-- Both services share 750 hours a month, and only use them while awake. If they run out, Render pauses them until the next month.
+- The phone app's site never sleeps. It wakes MedLog and shows a window while the visitor waits.
+- Both services share 750 hours a month, and only use them while awake. The phone app's site uses none. If they run out, Render pauses them until the next month.
 
 ## Rolling back
 
