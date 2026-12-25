@@ -4,7 +4,7 @@ import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, loadSession, startSession, wakeUp, type Role } from './api';
 import { Doctor } from './Doctor';
-import { createTranslator, LanguageContext, type Lang } from './i18n';
+import { createTranslator, firstLanguage, LanguageContext, type Lang } from './i18n';
 import { Landing } from './Landing';
 import { Patient } from './Patient';
 import { describe, sessionEnded } from './ui';
@@ -17,7 +17,7 @@ const readView = (): View => {
 };
 
 function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('mawid-lang') === 'ar' ? 'ar' : 'en'));
+  const [lang, setLang] = useState<Lang>(firstLanguage);
   const [view, setView] = useState<View>(readView);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
