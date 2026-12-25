@@ -29,13 +29,15 @@ Then open http://localhost:8080/scalar for the API docs. The demo data has three
 
 [Mawid.http](src/Mawid.Api/Mawid.http) books a visit step by step in Visual Studio. `docker compose down -v` removes everything.
 
-### With MedLog
+### The website, with MedLog
 
-This also starts [MedLog](https://github.com/Ner0oz/Medlog), so the demo patient has medicines and readings that the doctor can open:
+This also starts [MedLog](https://github.com/Ner0oz/Medlog). Open http://localhost:8080 and choose **Try as patient** or **Try as doctor**:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
 ```
+
+Every visitor gets a private patient, doctor and clinic with sample data, deleted after 24 hours. The website is in English and Arabic.
 
 If you ran Mawid before this was added, run `docker compose down -v` first to get the new demo accounts. It deletes the local database.
 
@@ -51,6 +53,7 @@ If you ran Mawid before this was added, run `docker compose down -v` first to ge
 | Project | Contents |
 | --- | --- |
 | `src/Mawid.Api` | Endpoints, validation and sign-in, grouped by feature |
+| `web` | The website: React and TypeScript, served by the API |
 | `src/Mawid.Domain` | Scheduling, appointment and refund rules, with no database or web dependencies |
 | `src/Mawid.Infrastructure` | EF Core, payments and background jobs |
 | `tests/Mawid.UnitTests` | Fast tests of the rules |
@@ -78,6 +81,7 @@ All routes start with `/api/v1`.
 | `GET /appointments/{id}/health-record`, `POST /appointments/{id}/prescriptions` | The visit's doctor, while the patient shares |
 | `POST /appointments/{id}/payments`, `POST /payments/{id}/verify` | Patient |
 | `POST /webhooks/moyasar` | Moyasar |
+| `POST /demo/sessions` | Anyone, when `Demo:Sessions` is on |
 
 Register and login share a limit of 5 requests a minute per IP address. Send an `Idempotency-Key` header with a booking to make retries safe. [docs/payments.md](docs/payments.md) explains payments and how to try them.
 
@@ -100,6 +104,14 @@ Then run the API at http://localhost:5166/scalar:
 docker compose up -d --wait postgres
 dotnet ef database update --project src/Mawid.Infrastructure --startup-project src/Mawid.Api
 dotnet run --project src/Mawid.Api --launch-profile http
+```
+
+To work on the website, keep both systems running in Docker as above, then open http://localhost:5173:
+
+```sh
+cd web
+npm ci
+npm run dev
 ```
 
 Run the tests, with Docker running:

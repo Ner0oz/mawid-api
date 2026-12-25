@@ -38,7 +38,7 @@ public static class ClinicEndpoints
     private static async Task<Ok<PagedResponse<ClinicResponse>>> SearchAsync(
         [AsParameters] SearchClinicsRequest request, MawidDbContext db, CancellationToken cancellationToken)
     {
-        var clinics = db.Clinics.Where(c => c.IsActive);
+        var clinics = db.Clinics.Where(c => c.IsActive && c.DemoExpiresAtUtc == null);
         if (!string.IsNullOrWhiteSpace(request.City))
         {
             var city = EscapeLike(request.City.Trim());

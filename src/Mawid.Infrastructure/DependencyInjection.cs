@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<DemoData>();
         services.AddHostedService<HoldExpiryJob>();
         services.AddHostedService<RefundJob>();
+        services.AddHostedService<DemoCleanupJob>();
         services.AddHealthChecks().AddDbContextCheck<MawidDbContext>("database");
 
         return services;

@@ -3,7 +3,8 @@ using FluentValidation;
 
 namespace Mawid.Api.Features.HealthRecords;
 
-public sealed record MedLogTokenResponse(string AccessToken, DateTimeOffset ExpiresAtUtc);
+/// <param name="ApiUrl">Where to use the pass: MedLog's address, without a / at the end.</param>
+public sealed record MedLogTokenResponse(string AccessToken, DateTimeOffset ExpiresAtUtc, string ApiUrl);
 
 public sealed record SetSharingRequest(bool? Shared);
 

@@ -4,6 +4,7 @@ using Mawid.Api.Common;
 using Mawid.Api.Features.Appointments;
 using Mawid.Domain;
 using Mawid.Infrastructure;
+using Mawid.Infrastructure.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -65,8 +66,9 @@ public static partial class HealthRecordEndpoints
         }
 
         var id = principal.GetUserId();
-        var name = await db.Users.Where(u => u.Id == id).Select(u => u.FullName).SingleOrDefaultAsync(cancellationToken);
-        return name is null ? TypedResults.Unauthorized() : TypedResults.Ok(tokens.ForPatient(id, name));
+        return await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken) is { } patient
+            ? TypedResults.Ok(tokens.ForPatient(patient))
+            : TypedResults.Unauthorized();
     }
 
     private static async Task<Results<Ok<AppointmentResponse>, NotFound, ProblemHttpResult>> SetSharingAsync(
@@ -164,16 +166,16 @@ public static partial class HealthRecordEndpoints
                 extensions: new Dictionary<string, object?> { ["warnings"] = result.Warnings, ["notChecked"] = result.NotChecked });
     }
 
-    private sealed record Visit(Appointment Appointment, string PatientName, string DoctorName);
+    private sealed record Visit(Appointment Appointment, AppUser Patient, string DoctorName);
 
     private static Task<Visit?> FindVisitAsync(Guid id, ClaimsPrincipal principal, MawidDbContext db, CancellationToken cancellationToken) =>
         db.AppointmentsVisibleTo(principal).AsNoTracking()
             .Where(a => a.Id == id)
-            .Join(db.Users, a => a.PatientId, u => u.Id, (a, u) => new Visit(a, u.FullName, a.Doctor!.NameEn))
+            .Join(db.Users, a => a.PatientId, u => u.Id, (a, u) => new Visit(a, u, a.Doctor!.NameEn))
             .SingleOrDefaultAsync(cancellationToken);
 
     private static string TokenFor(Visit visit, MedLogTokens tokens) =>
-        tokens.ForVisit(visit.Appointment.PatientId, visit.PatientName, visit.DoctorName);
+        tokens.ForVisit(visit.Patient, visit.DoctorName);
 
     // A timeout is also a cancellation, but not one the caller asked for.
     private static bool IsOutage(Exception e, CancellationToken cancellationToken) =>

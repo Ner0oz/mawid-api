@@ -29,6 +29,8 @@ services:
       Database__MigrateOnStart: "true"
       Demo__Seed: "true"
       Demo__Password: demo-password
+      # Lets the website start private demos.
+      Demo__Sessions: "true"
       # Optional: put your Moyasar test keys in a .env file next to this one.
       Moyasar__PublishableKey: ${MOYASAR_PUBLISHABLE_KEY:-}
       Moyasar__SecretKey: ${MOYASAR_SECRET_KEY:-}

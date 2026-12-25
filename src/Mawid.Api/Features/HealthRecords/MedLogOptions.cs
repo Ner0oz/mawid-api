@@ -12,6 +12,10 @@ public sealed class MedLogOptions
     [RegularExpression("https?://.+", ErrorMessage = "MedLog:BaseUrl must start with http:// or https://.")]
     public string? BaseUrl { get; init; }
 
+    /// <summary>The address a browser can reach. Only needed when it differs from BaseUrl.</summary>
+    [RegularExpression("https?://.+", ErrorMessage = "MedLog:PublicUrl must start with http:// or https://.")]
+    public string? PublicUrl { get; init; }
+
     /// <summary>Secret, shared with MedLog only. It is not the key for Mawid's own tokens, so neither system can sign in to the other as a user.</summary>
     [RegularExpression(".{32,}", ErrorMessage = "MedLog:SigningKey must be at least 32 characters.")]
     public string? SigningKey { get; init; }
