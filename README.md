@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients find a doctor, hold a time and pay the consultation fee. Clinic staff manage doctors, schedules and the day's appointments.
 
-**[Try it live](https://mawid-165w.onrender.com)**, as the patient and as the doctor. No sign-up. It runs on free hosting that sleeps when idle, so the first visit can take a minute or two.
+**[Try it live](https://mawid-165w.onrender.com)**, as the patient and as the doctor. No sign-up. The site opens in Arabic, or [in English with this link](https://mawid-165w.onrender.com/?lang=en). It runs on free hosting that sleeps when idle, so the first visit can take a minute or two.
 
 [![The start page with a button for the patient and one for the doctor](docs/images/home.png)](https://mawid-165w.onrender.com)
 
@@ -46,7 +46,7 @@ git clone https://github.com/Ner0oz/Medlog.git ../Medlog
 docker compose -f docker-compose.yml -f docker-compose.medlog.yml up --build
 ```
 
-Every visitor gets a private patient, doctor and clinic with sample data, deleted after 24 hours. The website is in English and Arabic.
+Every visitor gets a private patient, doctor and clinic with sample data, deleted after 24 hours. The website is in Arabic and English.
 
 If you ran Mawid before this was added, run `docker compose down -v` first to get the new demo accounts. It deletes the local database.
 

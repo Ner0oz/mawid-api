@@ -73,7 +73,7 @@ export const Problem = ({ children }: { children: string | null }) => children &
 export const StatusTag = ({ status }: { status: Status }) => <span className={`tag ${status}`}>{useText().t(status)}</span>;
 
 export function MedicineList({ medicines }: { medicines: Medicine[] }) {
-  const { t, shortDay } = useText();
+  const { t, sample, shortDay } = useText();
   if (medicines.length === 0) return <p className="quiet">{t('noMedicines')}</p>;
   return (
     <ul className="rows">
@@ -81,8 +81,8 @@ export function MedicineList({ medicines }: { medicines: Medicine[] }) {
         <li key={m.name}>
           <div>
             <strong><bdi>{m.name}</bdi></strong> <bdi>{m.dosage}</bdi>
-            {m.instructions && <span className="quiet block"><bdi>{m.instructions}</bdi></span>}
-            {m.prescribedBy && <span className="quiet block">{t('prescribedBy')} <bdi>{m.prescribedBy}</bdi></span>}
+            {m.instructions && <span className="quiet block"><bdi>{sample(m.instructions)}</bdi></span>}
+            {m.prescribedBy && <span className="quiet block">{t('prescribedBy')} <bdi>{sample(m.prescribedBy)}</bdi></span>}
           </div>
           <div className="end quiet">
             {m.times && m.times.length > 0 && <span className="block">{m.times.join(' · ')}</span>}

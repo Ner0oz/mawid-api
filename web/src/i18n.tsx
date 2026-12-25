@@ -74,6 +74,29 @@ const text = {
 
 export type Key = keyof typeof text;
 
+/** Arabic, unless the link says ?lang=en or the visitor chose English before. */
+export function firstLanguage(): Lang {
+  const asked = new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('mawid-lang');
+  return asked === 'en' ? 'en' : 'ar';
+}
+
+// The demo's own texts, which the servers send in English. Anything a visitor typed is shown as it is.
+const samples: Record<string, string> = {
+  'Sara Demo': 'سارة (مريضة تجريبية)',
+  'Dr Huda Salem': 'د. هدى سالم',
+  'With food': 'مع الطعام',
+  'Same time every day': 'في الوقت نفسه كل يوم',
+  'Taking these together raises the risk of serious bleeding.': 'تناولهما معاً يزيد خطر حدوث نزيف شديد.',
+  'The antibiotic can make warfarin stronger, so bleeding is more likely.': 'قد يقوّي المضاد الحيوي مفعول الوارفارين، فيزيد احتمال النزيف.',
+  'Regular paracetamol can make warfarin slightly stronger.': 'الاستخدام المنتظم للباراسيتامول قد يقوّي مفعول الوارفارين قليلاً.',
+  'Ibuprofen can weaken the heart protection of low-dose aspirin.': 'قد يُضعف الإيبوبروفين حماية القلب التي توفرها جرعة الأسبرين المنخفضة.',
+  'Ibuprofen can weaken the blood pressure medicine and strain the kidneys.': 'قد يُضعف الإيبوبروفين مفعول دواء الضغط ويجهد الكليتين.',
+  'The antibiotic can raise simvastatin levels and cause muscle damage.': 'قد يرفع المضاد الحيوي مستوى السيمفاستاتين ويسبب ضرراً في العضلات.',
+  'Both raise potassium, which can affect the heart.': 'كلاهما يرفع البوتاسيوم، وقد يؤثر ذلك في القلب.',
+  'Taking these together can cause a dangerous drop in blood pressure.': 'تناولهما معاً قد يسبب انخفاضاً خطيراً في ضغط الدم.',
+  'Calcium blocks the thyroid medicine. Take them at least four hours apart.': 'يمنع الكالسيوم امتصاص دواء الغدة الدرقية. افصل بينهما أربع ساعات على الأقل.',
+};
+
 const RIYADH = 'Asia/Riyadh';
 // Western digits and the Gregorian calendar in both languages, so dates and readings are easy to compare.
 const locale = (lang: Lang) => (lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
@@ -85,6 +108,7 @@ export function createTranslator(lang: Lang) {
     lang,
     t: (key: Key) => text[key][lang === 'ar' ? 1 : 0],
     pick: (en: string, ar: string) => (lang === 'ar' ? ar : en),
+    sample: (value: string) => (lang === 'ar' ? samples[value] ?? value : value),
     comma: lang === 'ar' ? '، ' : ', ',
     time: (value: string) => format(value, { hour: '2-digit', minute: '2-digit', hour12: false }),
     day: (value: string | Date) => format(value, { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -93,7 +117,7 @@ export function createTranslator(lang: Lang) {
 }
 
 export type Translator = ReturnType<typeof createTranslator>;
-export const LanguageContext = createContext<Translator>(createTranslator('en'));
+export const LanguageContext = createContext<Translator>(createTranslator('ar'));
 export const useText = () => useContext(LanguageContext);
 
 /** The date in Riyadh as yyyy-mm-dd, some days from now. */

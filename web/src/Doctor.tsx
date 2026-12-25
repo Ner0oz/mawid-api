@@ -5,7 +5,7 @@ import { riyadhDate, useText } from './i18n';
 import { Loaded, MedicineList, Problem, StatusTag, useAction, useLoad } from './ui';
 
 export function Doctor({ onSwitch }: { onSwitch: () => void }) {
-  const { t, pick, time } = useText();
+  const { t, pick, sample, time } = useText();
   const [date, setDate] = useState(() => riyadhDate());
   const [selected, setSelected] = useState<string>();
   const visits = useLoad(() => api.doctorDay(date), date);
@@ -22,7 +22,7 @@ export function Doctor({ onSwitch }: { onSwitch: () => void }) {
                 <li key={v.appointment.id}>
                   <button aria-current={v === visit ? 'true' : undefined} onClick={() => setSelected(v.appointment.id)}>
                     <span className="clock">{time(v.appointment.startsAtUtc)}</span>
-                    <span><strong><bdi>{v.patientName}</bdi></strong><span className="block">{pick(v.appointment.serviceNameEn, v.appointment.serviceNameAr)}</span></span>
+                    <span><strong><bdi>{sample(v.patientName)}</bdi></strong><span className="block">{pick(v.appointment.serviceNameEn, v.appointment.serviceNameAr)}</span></span>
                   </button>
                 </li>))}</ul>)}
           </Loaded>
@@ -34,7 +34,7 @@ export function Doctor({ onSwitch }: { onSwitch: () => void }) {
 }
 
 function VisitDetail({ visit, onChange, onSwitch }: { visit: Visit; onChange: () => Promise<void>; onSwitch: () => void }) {
-  const { t, day, time, pick, comma } = useText();
+  const { t, day, time, pick, sample, comma } = useText();
   const { appointment } = visit;
   const { busy, error, run } = useAction();
   const open = appointment.status === 'Confirmed' || appointment.status === 'CheckedIn';
@@ -43,7 +43,7 @@ function VisitDetail({ visit, onChange, onSwitch }: { visit: Visit; onChange: ()
     <article>
       <header className="patient">
         <div>
-          <h2><bdi>{visit.patientName}</bdi></h2>
+          <h2><bdi>{sample(visit.patientName)}</bdi></h2>
           <p>{day(appointment.startsAtUtc)}{comma}{time(appointment.startsAtUtc)}. {pick(appointment.serviceNameEn, appointment.serviceNameAr)}</p>
           <StatusTag status={appointment.status} />
         </div>
@@ -96,7 +96,7 @@ const KNOWN = ['Aspirin', 'Calcium carbonate', 'Clarithromycin', 'Ibuprofen', 'L
 const TIMES = ['08:00', '13:00', '18:00', '21:00'];
 
 function Prescribe({ visitId, onSaved }: { visitId: string; onSaved: () => Promise<void> }) {
-  const { t } = useText();
+  const { t, sample } = useText();
   const [name, setName] = useState('Aspirin');
   const [dosage, setDosage] = useState('100 mg');
   const [instructions, setInstructions] = useState('');
@@ -131,9 +131,9 @@ function Prescribe({ visitId, onSaved }: { visitId: string; onSaved: () => Promi
 
   return (
     <form className="prescribe" onSubmit={(e: FormEvent) => { e.preventDefault(); send(false); }}>
-      <label>{t('medicine')}<input list="known-medicines" value={name} required maxLength={200} onChange={(e) => edit(setName)(e.target.value)} /></label>
+      <label>{t('medicine')}<input dir="auto" list="known-medicines" value={name} required maxLength={200} onChange={(e) => edit(setName)(e.target.value)} /></label>
       <datalist id="known-medicines">{KNOWN.map((k) => <option key={k} value={k} />)}</datalist>
-      <label>{t('dosage')}<input value={dosage} required maxLength={100} onChange={(e) => edit(setDosage)(e.target.value)} /></label>
+      <label>{t('dosage')}<input dir="auto" value={dosage} required maxLength={100} onChange={(e) => edit(setDosage)(e.target.value)} /></label>
       <fieldset>
         <legend>{t('times')}</legend>
         <div className="chips">{TIMES.map((x) => (
@@ -144,7 +144,7 @@ function Prescribe({ visitId, onSaved }: { visitId: string; onSaved: () => Promi
         <label>{t('days')}<input type="number" inputMode="numeric" min={1} max={90} required={!ongoing} disabled={ongoing} value={days} onChange={(e) => edit(setDays)(e.target.value)} /></label>
         <label className="tick"><input type="checkbox" checked={ongoing} onChange={(e) => edit(setOngoing)(e.target.checked)} />{t('ongoingTick')}</label>
       </div>
-      <label className="wide">{t('instructions')}<input value={instructions} maxLength={500} onChange={(e) => edit(setInstructions)(e.target.value)} /></label>
+      <label className="wide">{t('instructions')}<input dir="auto" value={instructions} maxLength={500} onChange={(e) => edit(setInstructions)(e.target.value)} /></label>
       {!stop && <button className="main" disabled={busy || times.length === 0}>{t('checkSave')}</button>}
       {stop && (
         <div className="stop wide" role="alert">
@@ -152,7 +152,7 @@ function Prescribe({ visitId, onSaved }: { visitId: string; onSaved: () => Promi
           <ul>
             {stop.warnings.map((w, i) => (
               <li key={i}><strong>{t(w.severity === 'high' ? 'severityHigh' : w.severity === 'moderate' ? 'severityModerate' : 'severityLow')}: <bdi>{name} + {w.with}</bdi></strong>
-                {w.summary && <span className="block" dir="auto">{w.summary}</span>}</li>))}
+                {w.summary && <span className="block" dir="auto">{sample(w.summary)}</span>}</li>))}
             {stop.notChecked.length > 0 && <li>{t('notChecked')} <bdi>{stop.notChecked.join(', ')}</bdi></li>}
           </ul>
           <p>{t('nothingSaved')}</p>

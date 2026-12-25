@@ -14,5 +14,5 @@ The first release, live at https://mawid-165w.onrender.com.
 - Booking with a 10-minute hold, overlap protection in the database, cancelling, and the clinic's day view
 - Fee payments and refunds through Moyasar in test mode
 - Doctor accounts, health records shared by the patient for each visit, and prescriptions, through MedLog
-- A website in English and Arabic where visitors try a private demo as patient or doctor, without signing up
+- A website in Arabic and English where visitors try a private demo as patient or doctor, without signing up
 - Demo data, and the whole system from one `docker compose up`
