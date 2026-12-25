@@ -4,7 +4,7 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients find a doctor, hold a time and pay the consultation fee. Clinic staff manage doctors, schedules and the day's appointments.
 
-**[Try it live](https://mawid-165w.onrender.com)**, as the patient and as the doctor. No sign-up. The site opens in Arabic, or [in English with this link](https://mawid-165w.onrender.com/?lang=en). It runs on free hosting that sleeps when idle, so the first visit can take a minute or two.
+**[Try it live](https://mawid-165w.onrender.com)**, as the patient and as the doctor. No sign-up. The site opens in Arabic, or [in English with this link](https://mawid-165w.onrender.com/?lang=en). It runs on free hosting that sleeps when idle, so the first visit can take a minute or two. The patients' phone app is [online too](https://mawid-medlog-app.onrender.com), in Arabic.
 
 [![The start page with a button for the patient and one for the doctor](docs/images/home.png)](https://mawid-165w.onrender.com)
 
