@@ -4,6 +4,14 @@
 
 Mawid (موعد, "appointment") is a clinic appointment API built with ASP.NET Core 10 and PostgreSQL 17. Patients find a doctor, hold a time and pay the consultation fee. Clinic staff manage doctors, schedules and the day's appointments.
 
+**[Try it live](https://mawid-165w.onrender.com)**, as the patient and as the doctor. No sign-up. It runs on free hosting that sleeps when idle, so the first visit can take a minute or two.
+
+[![The start page with a button for the patient and one for the doctor](docs/images/home.png)](https://mawid-165w.onrender.com)
+
+| The doctor is warned before prescribing | The patient sees the result |
+| --- | --- |
+| ![A warning that aspirin and warfarin together raise the risk of bleeding](docs/images/prescribe.png) | ![Today's doses, current medicines and charts of blood pressure and glucose](docs/images/health.png) |
+
 - **No double bookings.** The database itself refuses overlapping visits. A test sends 20 overlapping requests at once, and exactly one succeeds.
 - **Payments that survive real life.** Late, repeated, wrong or cancelled payments are refunded, and refunds are retried when the gateway is down. Test mode only.
 - **Tested against the real thing.** Integration tests make HTTP calls to the running API with a real PostgreSQL in Docker.

@@ -4,6 +4,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # These follow the .NET version. The project stays on .NET 10, which has long-term support.
+    ignore:
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "EFCore.NamingConventions"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
     groups:
       # One pull request for all the small updates. Major versions come separately.
       minor-and-patch:
@@ -26,3 +36,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]

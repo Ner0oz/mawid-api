@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-25
+
+The first release, live at https://mawid-165w.onrender.com.
 
 ### Added
 
