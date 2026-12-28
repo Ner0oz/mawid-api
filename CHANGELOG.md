@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- MedLog's phone app in a browser, hosted next to the website at https://mawid-medlog-app.onrender.com
+- A link to the phone app on the website and in the README
+
 ## 1.0.0 - 2026-12-25
 
 The first release, live at https://mawid-165w.onrender.com.
