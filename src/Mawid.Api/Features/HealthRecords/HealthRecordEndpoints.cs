@@ -181,7 +181,12 @@ public static partial class HealthRecordEndpoints
     private static bool IsOutage(Exception e, CancellationToken cancellationToken) =>
         e is HttpRequestException or JsonException || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
-    private static ProblemHttpResult NotConfigured() => Unavailable("Health records aren't set up on this server.");
+    // Unlike an outage, trying again won't help. The reason lets the website tell them apart.
+    private static ProblemHttpResult NotConfigured() =>
+        TypedResults.Problem(
+            "Health records aren't set up on this server.",
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            extensions: new Dictionary<string, object?> { ["reason"] = "notConfigured" });
 
     private static ProblemHttpResult Unavailable(string detail) =>
         TypedResults.Problem(detail, statusCode: StatusCodes.Status503ServiceUnavailable);

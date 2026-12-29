@@ -234,7 +234,10 @@ public sealed class HealthRecordTests(DatabaseFixture fixture) : IntegrationTest
         using var client = off.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/medlog-token");
         request.Headers.Authorization = new("Bearer", visit.Patient);
-        (await client.SendAsync(request, Cancellation)).StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        var response = await client.SendAsync(request, Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        // The website relies on this to say so instead of offering to try again.
+        (await response.Content.ReadAsStringAsync(Cancellation)).ShouldContain("\"reason\":\"notConfigured\"");
 
         await using var reused = Fixture.Factory.WithWebHostBuilder(b => b.UseSetting("MedLog:SigningKey", "test-only-signing-key-that-is-long-enough"));
         Should.Throw<OptionsValidationException>(() => reused.Server).Message.ShouldContain("must differ");

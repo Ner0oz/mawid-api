@@ -6,6 +6,11 @@
 
 - MedLog's phone app in a browser, hosted next to the website at https://mawid-medlog-app.onrender.com
 - A link to the phone app on the website and in the README
+- A title and a short description in the API docs
+
+### Changed
+
+- Without MedLog, the website says that health records are off instead of showing an error with a retry that can't help
 
 ## 1.0.0 - 2026-12-25
 

@@ -57,6 +57,8 @@ const text = {
   checkIn: ['Check in', 'تسجيل الوصول'], complete: ['Complete visit', 'إنهاء الزيارة'],
   notShared: ['The patient hasn’t shared their record', 'لم تشارك المريضة سجلها'],
   notSharedText: ['Only the patient can turn this on. Switch to the patient to try it.', 'المريضة وحدها تستطيع تفعيل المشاركة. انتقل إلى المريضة لتجربتها.'],
+  recordsOff: ['Health records are off', 'السجلات الصحية غير مفعّلة'],
+  recordsOffText: ['This server runs without MedLog. Booking and visits still work.', 'يعمل هذا الخادم من دون MedLog. الحجز والزيارات يعملان كالمعتاد.'],
   visitOver: ['This visit is over', 'انتهت هذه الزيارة'], visitOverText: ['Access to the health record ended with it.', 'وانتهى معها الاطلاع على السجل الصحي.'],
   record: ['Health record', 'السجل الصحي'], height: ['Height', 'الطول'], weight: ['Weight', 'الوزن'], conditions: ['Conditions', 'الحالات'],
   diabetes: ['Diabetes', 'السكري'], highBp: ['High blood pressure', 'ضغط مرتفع'], none: ['None', 'لا يوجد'],
