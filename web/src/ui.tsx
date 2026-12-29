@@ -13,10 +13,13 @@ export function describe(error: unknown, t: Translator['t']): string {
   return error instanceof ApiError ? error.message : t('offline');
 }
 
+/** The server runs without MedLog, so trying again can't help. */
+const isRecordsOff = (error: unknown) => error instanceof ApiError && error.body.reason === 'notConfigured';
+
 /** Loads data when the page opens or `key` changes. Answers to an older request are ignored. */
 export function useLoad<T>(load: () => Promise<T>, key: string) {
   const { t } = useText();
-  const [state, setState] = useState<{ key: string; data?: T; error?: string }>({ key });
+  const [state, setState] = useState<{ key: string; data?: T; error?: string; recordsOff?: boolean }>({ key });
   const latest = useRef(0);
   const loader = useRef(load);
   loader.current = load;
@@ -27,7 +30,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
       const data = await loader.current();
       if (request === latest.current) setState({ key, data });
     } catch (e) {
-      if (request === latest.current) setState({ key, error: describe(e, t) });
+      if (request === latest.current) setState({ key, error: describe(e, t), recordsOff: isRecordsOff(e) });
     }
   }, [key, t]);
 
@@ -37,8 +40,8 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
   }, [reload]);
 
   // While another key loads, the old data must not show under the new heading.
-  const current = state.key === key ? state : { key };
-  return { data: current.data, error: current.error, reload };
+  const current: typeof state = state.key === key ? state : { key };
+  return { data: current.data, error: current.error, recordsOff: current.recordsOff, reload };
 }
 
 /** Runs one action at a time and keeps its error message. */
@@ -61,8 +64,11 @@ export function useAction() {
   return { busy, error, run };
 }
 
-export function Loaded<T>({ from, children }: { from: { data?: T; error?: string; reload: () => void }; children: (data: T) => ReactNode }) {
+type Loading<T> = { data?: T; error?: string; recordsOff?: boolean; reload: () => void };
+
+export function Loaded<T>({ from, children }: { from: Loading<T>; children: (data: T) => ReactNode }) {
   const { t } = useText();
+  if (from.recordsOff) return <div className="closed" role="status"><h3>{t('recordsOff')}</h3><p>{t('recordsOffText')}</p></div>;
   if (from.error) return <div className="notice bad" role="alert">{from.error} <button className="link" onClick={from.reload}>{t('retry')}</button></div>;
   if (from.data === undefined) return <p className="quiet" role="status">{t('loading')}</p>;
   return children(from.data);

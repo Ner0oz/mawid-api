@@ -34,4 +34,14 @@ public sealed class ApiSkeletonTests : IAsyncDisposable
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task Api_docs_have_a_readable_title()
+    {
+        using var client = _factory.CreateClient();
+
+        var document = await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        document.ShouldContain("\"title\": \"Mawid API\"");
+    }
 }

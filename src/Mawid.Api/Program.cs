@@ -16,6 +16,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi(options =>
 {
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Mawid API";
+        document.Info.Description = "Clinic appointments: find a doctor, hold a time, pay the fee and share a health record for the visit.";
+        return Task.CompletedTask;
+    });
     options.AddDocumentTransformer<BearerSecurityTransformer>();
     options.AddOperationTransformer<BearerSecurityTransformer>();
 });
