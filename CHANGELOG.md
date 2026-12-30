@@ -11,6 +11,7 @@
 ### Changed
 
 - Without MedLog, the website says that health records are off instead of showing an error with a retry that can't help
+- Error messages on the website are in Arabic when the site is in Arabic
 
 ## 1.0.0 - 2026-12-25
 

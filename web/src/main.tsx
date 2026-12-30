@@ -50,7 +50,7 @@ function App() {
       try {
         await startSession();
       } catch (e) {
-        setError(e instanceof ApiError && e.status === 429 ? t('busy') : describe(e, t));
+        setError(e instanceof ApiError && e.status === 429 ? t('busy') : describe(e, text));
         return;
       } finally {
         setBusy(false);

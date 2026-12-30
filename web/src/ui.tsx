@@ -5,12 +5,12 @@ import { useText, type Translator } from './i18n';
 /** Set by App: sends the visitor back to the start when the demo is over. */
 export const sessionEnded = { notify: () => {} };
 
-export function describe(error: unknown, t: Translator['t']): string {
+export function describe(error: unknown, { t, problem }: Translator): string {
   if (error instanceof SessionEnded) {
     sessionEnded.notify();
     return t('ended');
   }
-  return error instanceof ApiError ? error.message : t('offline');
+  return error instanceof ApiError ? problem(error.message) : t('offline');
 }
 
 /** The server runs without MedLog, so trying again can't help. */
@@ -18,7 +18,7 @@ const isRecordsOff = (error: unknown) => error instanceof ApiError && error.body
 
 /** Loads data when the page opens or `key` changes. Answers to an older request are ignored. */
 export function useLoad<T>(load: () => Promise<T>, key: string) {
-  const { t } = useText();
+  const text = useText();
   const [state, setState] = useState<{ key: string; data?: T; error?: string; recordsOff?: boolean }>({ key });
   const latest = useRef(0);
   const loader = useRef(load);
@@ -30,9 +30,9 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
       const data = await loader.current();
       if (request === latest.current) setState({ key, data });
     } catch (e) {
-      if (request === latest.current) setState({ key, error: describe(e, t), recordsOff: isRecordsOff(e) });
+      if (request === latest.current) setState({ key, error: describe(e, text), recordsOff: isRecordsOff(e) });
     }
-  }, [key, t]);
+  }, [key, text]);
 
   useEffect(() => {
     void reload();
@@ -46,7 +46,7 @@ export function useLoad<T>(load: () => Promise<T>, key: string) {
 
 /** Runs one action at a time and keeps its error message. */
 export function useAction() {
-  const { t } = useText();
+  const text = useText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async (action: () => Promise<void>) => {
@@ -56,7 +56,7 @@ export function useAction() {
     try {
       await action();
     } catch (e) {
-      setError(describe(e, t));
+      setError(describe(e, text));
     } finally {
       setBusy(false);
     }
