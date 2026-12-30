@@ -35,6 +35,7 @@ const text = {
   patient: ['Patient', 'المريضة'], doctor: ['Doctor', 'الطبيبة'], home: ['Home', 'الرئيسية'],
   viewAs: ['View as', 'العرض كـ'], language: ['العربية', 'English'], retry: ['Try again', 'حاول مجدداً'],
   loading: ['Loading…', 'جارٍ التحميل…'], offline: ['The server can’t be reached. Check your connection and try again.', 'تعذر الوصول إلى الخادم. تحقق من الاتصال وحاول مجدداً.'],
+  wentWrong: ['Something went wrong. Try again.', 'حدث خطأ ما. حاول مجدداً.'],
   // Patient
   myVisits: ['My visits', 'زياراتي'], bookVisit: ['Book a visit', 'حجز زيارة'], myHealth: ['My health', 'صحتي'],
   noVisits: ['You have no visits yet.', 'لا توجد زيارات بعد.'],
@@ -100,6 +101,25 @@ const samples: Record<string, string> = {
   'Calcium blocks the thyroid medicine. Take them at least four hours apart.': 'يمنع الكالسيوم امتصاص دواء الغدة الدرقية. افصل بينهما أربع ساعات على الأقل.',
 };
 
+// The servers' error messages for what a visitor can do here. They are always in English.
+const problems: Record<string, string> = {
+  'This time was just taken. Choose another one.': 'حُجز هذا الوقت للتو. اختر وقتاً آخر.',
+  'You already have an appointment at this time.': 'لديك موعد آخر في هذا الوقت.',
+  "The doctor doesn't offer this start time. Choose one from the availability list.": 'هذا الوقت غير متاح لدى الطبيبة. اختر وقتاً من القائمة.',
+  'This appointment can no longer be cancelled.': 'لم يعد بالإمكان إلغاء هذا الموعد.',
+  "The appointment can't be changed to CheckedIn now.": 'لا يمكن تسجيل الوصول لهذا الموعد الآن.',
+  "The appointment can't be changed to Completed now.": 'لا يمكن إنهاء هذا الموعد الآن.',
+  'Someone else changed this at the same time. Reload and try again.': 'تغيّرت هذه البيانات في الوقت نفسه. حدّث الصفحة وحاول مجدداً.',
+  'This visit is over, so there is nothing to share.': 'انتهت هذه الزيارة، فلا يوجد ما يُشارك.',
+  'The record is only open before and during the visit.': 'السجل متاح قبل الزيارة وأثناءها فقط.',
+  "The patient hasn't shared their health record for this visit.": 'لم تشارك المريضة سجلها الصحي في هذه الزيارة.',
+  'Check the patient in first. Medicines can only be prescribed during the visit.': 'سجّل وصول المريضة أولاً. لا تُكتب الوصفات إلا أثناء الزيارة.',
+  "Health records can't be reached right now. Try again soon.": 'تعذر الوصول إلى السجلات الصحية الآن. حاول مجدداً بعد قليل.',
+  "Health records can't be reached right now, so check the record before you try again.":
+    'تعذر الوصول إلى السجلات الصحية الآن. راجع السجل قبل أن تحاول مجدداً.',
+  'Too many people are trying the demo. Come back later.': 'عدد كبير من الزوار يجربون الموقع الآن. عد لاحقاً.',
+};
+
 const RIYADH = 'Asia/Riyadh';
 // Western digits and the Gregorian calendar in both languages, so dates and readings are easy to compare.
 const locale = (lang: Lang) => (lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB');
@@ -112,6 +132,8 @@ export function createTranslator(lang: Lang) {
     t: (key: Key) => text[key][lang === 'ar' ? 1 : 0],
     pick: (en: string, ar: string) => (lang === 'ar' ? ar : en),
     sample: (value: string) => (lang === 'ar' ? samples[value] ?? value : value),
+    /** An Arabic visitor never sees an English error, even one that isn't in the list. */
+    problem: (message: string) => (lang === 'ar' ? problems[message] ?? text.wentWrong[1] : message),
     comma: lang === 'ar' ? '، ' : ', ',
     time: (value: string) => format(value, { hour: '2-digit', minute: '2-digit', hour12: false }),
     day: (value: string | Date) => format(value, { weekday: 'short', day: 'numeric', month: 'short' }),
